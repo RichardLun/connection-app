@@ -27,7 +27,7 @@ const main = document.querySelector("main");
 
 let group; // the group's id, name and check-in mode, from loadCheckIn
 let session; // this session's number and questions
-let people; // the names to tap, with who is here and who has checked in
+let names; // the people to tap, with who is here and who has checked in
 let kid; // the kid checking in right now, and their answers so far
 
 start();
@@ -59,7 +59,7 @@ async function start() {
     oldLink();
     return;
   }
-  ({ group, session, people } = found);
+  ({ group, session, people: names } = found);
   document.title = `Check in · ${group.name}`;
   if (usesNames(group)) showNames();
   else showStart();
@@ -79,7 +79,7 @@ function showStart() {
 
 function showNames() {
   const here = presentKids();
-  const done = new Set(people.filter((person) => person.checkedIn).map((person) => person.id));
+  const done = new Set(names.filter((person) => person.checkedIn).map((person) => person.id));
   const top = el("p", { className: "context" }, `${group.name} · Session ${session.number}`);
 
   if (here.length === 0) {
@@ -180,7 +180,7 @@ function pickPeople(question) {
   const chosen = kid.picks[question.id];
   // Anyone in the group counts for "knew before", even kids who are away today.
   const people = question.firstCheckInOnly
-    ? byName(people).filter((p) => p.id !== kid.person.id)
+    ? byName(names).filter((p) => p.id !== kid.person.id)
     : presentKids().filter((p) => p.id !== kid.person.id);
   if (chosen.size > 0) kid.status[question.id] = "named";
 
@@ -426,7 +426,7 @@ function leaderLink() {
 }
 
 function presentKids() {
-  return byName(people.filter((person) => person.present));
+  return byName(names.filter((person) => person.present));
 }
 
 // Sorted by name, then id, so two kids with the same name always stay in the
