@@ -87,11 +87,11 @@ await client.connect();
 try {
   await client.query("begin");
 
-  // Made-up leaders A, B and C. Added before the lockdown, which locks the
-  // tables until the end.
-  const [A, B, C] = [randomUUID(), randomUUID(), randomUUID()];
-  await as(null, "insert into auth.users (id, email, aud, role) values ($1, $2, 'authenticated', 'authenticated'), ($3, $4, 'authenticated', 'authenticated'), ($5, $6, 'authenticated', 'authenticated')",
-    [A, `check-access-a-${A}@example.invalid`, B, `check-access-b-${B}@example.invalid`, C, `check-access-c-${C}@example.invalid`]);
+  // Made-up leaders A, B, C, D and E. Added before the lockdown, which locks
+  // the tables until the end.
+  const [A, B, C, D, E] = [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  await as(null, `insert into auth.users (id, email, aud, role) select id, 'check-access-' || id || '@example.invalid', 'authenticated', 'authenticated' from unnest(array[$1, $2, $3, $4, $5]::uuid[]) as id`,
+    [A, B, C, D, E]);
 
   const open = (await client.query("select count(*)::int as n from pg_policies where schemaname = 'public' and policyname = 'Open for now'")).rows[0].n;
   if (open > 0) {
@@ -108,11 +108,14 @@ try {
   check("a signed-in leader can add a group and get it back", group?.created_by === A);
   const [owner] = await as(null, "select role from public.group_members where group_id = $1 and user_id = $2", [group.id, A]);
   check("whoever adds a group owns it", owner?.role === "owner");
-  const kids = await as(A, "insert into public.people (group_id, name) values ($1, 'Ana'), ($1, 'Ben') returning id, name", [group.id]);
+  const kids = await as(A, "insert into public.people (group_id, name) values ($1, 'Ana'), ($1, 'Ben'), ($1, 'Cy') returning id, name", [group.id]);
   const [ana, ben] = kids.map((kid) => kid.id);
   const [session] = await as(A, "insert into public.sessions (group_id, number, learning_question) values ($1, 1, 'What helped today?') returning id, checkin_token", [group.id]);
   await as(A, "insert into public.attendance (session_id, person_id) values ($1, $2), ($1, $3)", [session.id, ana, ben]);
-  check("a leader can add kids, a session and who's here", kids.length === 2 && Boolean(session.checkin_token));
+  check("a leader can add kids, a session and who's here", kids.length === 3 && Boolean(session.checkin_token));
+  // Session 2 doesn't ask who knew who, so its check-in only needs the kids who are here.
+  const [session2] = await as(A, "insert into public.sessions (group_id, number, questions) values ($1, 2, array['worked_with', 'iis_circles']) returning id, checkin_token", [group.id]);
+  await as(A, "insert into public.attendance (session_id, person_id) values ($1, $2)", [session2.id, ana]);
   const [survey] = await as(A, "insert into public.groups (name, check_in_mode) values ('Check access survey', 'names_survey') returning id");
   const [{ id: surveyKid }] = await as(A, "insert into public.people (group_id, name) values ($1, 'Cy') returning id", [survey.id]);
   const [surveySession] = await as(A, "insert into public.sessions (group_id, number) values ($1, 1) returning id, checkin_token", [survey.id]);
@@ -147,7 +150,15 @@ try {
   const allAnswers = await as(null, "select count(*)::int as n from public.answers");
   check("leader B sees none of the existing check-ins", peek[0].n === 0 && allAnswers[0].n > 0, `${peek[0].n} of ${allAnswers[0].n}`);
   const mine = await as(A, "select (select count(*) from public.groups where id = $1)::int as groups, (select count(*) from public.people where group_id = $1)::int as kids", [group.id]);
-  check("leader A sees their own group and kids", mine[0].groups === 1 && mine[0].kids === 2, JSON.stringify(mine[0]));
+  check("leader A sees their own group and kids", mine[0].groups === 1 && mine[0].kids === 3, JSON.stringify(mine[0]));
+  await as(A, "update public.groups set created_by = $2 where id = $1", [group.id, B]);
+  const [creator] = await as(null, "select created_by from public.groups where id = $1", [group.id]);
+  check("a group's creator can't be changed to someone else", creator.created_by === A, creator.created_by);
+  const [{ id: eGroup }] = await as(E, "insert into public.groups (name) values ('Check access E') returning id");
+  await as(null, "delete from auth.users where id = $1", [E]);
+  const [eRow] = await as(null, "select created_by from public.groups where id = $1", [eGroup]);
+  check("deleting a creator's account clears created_by", eRow.created_by === null, eRow.created_by);
+  await as(null, "delete from public.groups where id = $1", [eGroup]);
 
   // Invites: only the owner makes them; each works once, for 14 days.
   const notOwner = await fails(B, "select public.create_group_invite($1)", [group.id]);
@@ -157,9 +168,14 @@ try {
   check("an invite can't be accepted without signing in", anonAccept !== null, "worked");
   const [{ accept_group_invite: joined }] = await as(B, "select public.accept_group_invite($1)", [token]);
   const nowSeen = await as(B, "select count(*)::int as n from public.people where group_id = $1", [group.id]);
-  check("leader B joins with the invite and then sees the kids", joined === group.id && nowSeen[0].n === 2);
+  check("leader B joins with the invite and then sees the kids", joined === group.id && nowSeen[0].n === 3);
   const again = await fails(C, "select public.accept_group_invite($1)", [token]);
   check("the invite works only once", /already been used/.test(again ?? ""), again ?? "worked");
+  const [{ create_group_invite: token2 }] = await as(A, "select public.create_group_invite($1)", [group.id]);
+  await as(D, "select public.accept_group_invite($1)", [token2]);
+  await as(null, "delete from auth.users where id = $1", [D]);
+  const reused = await fails(C, "select public.accept_group_invite($1)", [token2]);
+  check("an invite stays used after its leader's account is deleted", /already been used/.test(reused ?? ""), reused ?? "worked");
   const [{ token: old }] = await as(null, "insert into public.group_invites (group_id, created_by, expires_at) values ($1, $2, now() - interval '1 day') returning token", [group.id, A]);
   const expired = await fails(C, "select public.accept_group_invite($1)", [old]);
   check("an expired invite doesn't work", /expired/.test(expired ?? ""), expired ?? "worked");
@@ -179,8 +195,10 @@ try {
   const personKeys = [...new Set(context.people.flatMap(Object.keys))].sort().join(",");
   check("the check-in gets the group, questions and names, and nothing else",
     context.group.name === "Check access (rolled back)" && context.session.learning_question === "What helped today?"
-      && context.people.length === 2 && personKeys === "checked_in,checked_in_before,id,name,present"
+      && context.people.length === 3 && personKeys === "checked_in,checked_in_before,id,name,present"
       && Object.keys(context).sort().join(",") === "group,people,session", JSON.stringify(context).slice(0, 200));
+  const [{ check_in_context: context2 }] = await as("anon", "select public.check_in_context($1)", [session2.checkin_token]);
+  check("without the who-knew-who question, only kids who are here are listed", context2.people.map((p) => p.name).join() === "Ana", JSON.stringify(context2.people.map((p) => p.name)));
   const [{ check_in_context: none }] = await as("anon", "select public.check_in_context($1)", [randomUUID()]);
   check("a wrong token finds nothing", none === null);
   const save = (who, tokenValue, person, answer, ticks = []) => fails(who, "select public.save_check_in_by_token($1, $2, $3, $4, $5)",
@@ -201,7 +219,9 @@ try {
   const [anaRow] = await as(A, "select a.q4, a.knew_before_status, (select count(*)::int from public.ticks t where t.session_id = a.session_id and t.from_person = a.person_id and t.knew_before) as knew from public.answers a where a.session_id = $1 and a.person_id = $2", [session.id, ana]);
   check("checking in again keeps who the kid knew before", again2 === null && anaRow.q4 === 6 && anaRow.knew_before_status === "named" && anaRow.knew === 1, JSON.stringify(anaRow));
   const [{ check_in_context: after }] = await as("anon", "select public.check_in_context($1)", [session.checkin_token]);
-  check("the check-in shows who has checked in", after.people.every((p) => p.checked_in && p.checked_in_before));
+  const here = after.people.filter((p) => p.present);
+  check("the check-in shows who has checked in", here.length === 2 && here.every((p) => p.checked_in && p.checked_in_before)
+    && after.people.some((p) => !p.present && !p.checked_in), JSON.stringify(after.people));
   const locked = await fails(A, "update public.sessions set learning_question = 'Something else?' where id = $1", [session.id]);
   check("the learning question is locked once kids have checked in", /can't change now/.test(locked ?? ""), locked ?? "changed");
   const sameWording = await fails(A, "update public.sessions set learning_question = 'What helped today?' where id = $1", [session.id]);
@@ -222,10 +242,13 @@ try {
   const strangerSave = await fails(C, "select public.save_check_in($1, $2, '{}'::jsonb)", [session.id, ana]);
   check("but not for a group they don't lead", /does not exist/.test(strangerSave ?? ""), strangerSave ?? "saved");
 
-  // The owner removes B, who then loses access.
+  // The owner removes B, who then loses access, and the check-in links change.
   await as(A, "select public.remove_group_leader($1, $2)", [group.id, B]);
   const gone = await as(B, "select count(*)::int as n from public.groups where id = $1", [group.id]);
   check("a removed leader can't see the group any more", gone[0].n === 0);
+  const [{ check_in_context: stale }] = await as("anon", "select public.check_in_context($1)", [session.checkin_token]);
+  const staleSave = await save("anon", session.checkin_token, ana, { q4: 1 });
+  check("a removed leader's copy of a check-in link stops working", stale === null && /Ask your leader/.test(staleSave ?? ""), `${JSON.stringify(stale)?.slice(0, 80)} / ${staleSave}`);
   const ownerDelete = await as(A, "with x as (delete from public.groups where id = $1 returning 1) select count(*)::int as n from x", [group.id]);
   check("the owner can delete the group", ownerDelete[0].n === 1);
 

@@ -102,7 +102,7 @@ function leadersPart() {
   const invite = el("div");
 
   async function remove(person) {
-    if (!confirm(`Remove ${person.email}? They won't see this group any more.`)) return;
+    if (!confirm(`Remove ${person.email}? They won't see this group any more. The group's check-in links change too, so kids need the new QR code from the session screen.`)) return;
     try {
       await removeLeader(group.id, person.userId);
       start();

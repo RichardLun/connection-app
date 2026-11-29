@@ -1,10 +1,11 @@
 -- Leader sign-in, part 2 of 2: the lockdown. Removes the "Open for now"
 -- policies, so signed-in leaders only reach their own groups (through the
--- policies added in 20261129135017_leader_sign_in_additions), and anyone
--- who isn't signed in reaches nothing but the check-in functions. Apply it
--- together with the screens that sign leaders in: the screens before them
--- read the tables without signing in. tools/check-access.mjs tries it out
--- first, inside a transaction that is always rolled back.
+-- policies and functions from 20261129135017_leader_sign_in_additions and
+-- 20261129152952_leader_sign_in_fixes), and anyone who isn't signed in
+-- reaches nothing but the check-in functions. Apply it together with the
+-- screens that sign leaders in: the screens before them read the tables
+-- without signing in. tools/check-access.mjs tries it out first, inside a
+-- transaction that is always rolled back.
 
 -- Every group needs an owner first, or nobody could open it any more.
 do $$
