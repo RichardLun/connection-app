@@ -62,7 +62,7 @@ compares Network Canvas with the live tool only.
 |---|---|---|---|
 | Whose network | One participant's own network per interview; a whole group only by combining interviews afterwards | The whole group: every kid reports their own links to the others there, and Connected joins them at once | Different on purpose: Connected is about the group |
 | Who is answering | "Identify yourself" stage from the roster | Tap your own name; survey-only groups skip names | Same idea |
-| The list of names | Roster cards; the researcher sets the order and participants can re-sort; search for big rosters | Kids marked as here, in alphabetical order, all on one screen, no search. "Knew before" lists the whole group | Same idea. The fixed order is a risk (design question 3 below) |
+| The list of names | Roster cards; the researcher sets the order and participants can re-sort; search for big rosters | Kids marked as here, in alphabetical order, in one list, no search. "Knew before" lists the whole group | Same idea. The fixed order is a risk (design question 3 below) |
 | One question per relationship | A rostered person is listed once; later prompts tag or re-add them | Each who-question shows the full list again, so a kid can be tapped for "worked with" and "talked to" | Different on purpose: simpler for kids, like a paper roster with a column per question |
 | Naming from memory | Possible (quick add, forms) | Not possible: only names on the list | Different on purpose: kids name others who were there |
 | Naming nobody | The documentation describes no "nobody" answer: a prompt with no one named leaves no rows in the export, the same as moving on without answering. A minimum of 1 forces a name | A **Nobody** button. Moving on without a pick is saved as "skipped" and stays blank | Connected keeps the difference, which Network Canvas can't |
@@ -111,8 +111,8 @@ could make the answers mean something other than what the screens say.
    box for large ones; or, after a trial, check whether a kid's place in the
    list predicts how often they were named.
 4. **No maximum, and a link counts if either kid named the other.** One kid
-   who taps everyone links to the whole group, which raises density and
-   centralization for everyone. *Fix:* keep no limit (a cap would lose real
+   who taps everyone links to the whole group, which raises the group's
+   density and centralization. *Fix:* keep no limit (a cap would lose real
    links), but show on the report how many kids named most of the group, or
    also show the number of links both kids named.
 5. **Direction is lost in the export.** The database keeps who named whom,
