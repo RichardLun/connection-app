@@ -11,10 +11,46 @@ Richard looks after this folder. Subin doesn't need to touch it.
   ```
 
 - `db push` asks for the database password. It's in `.env.local` at the root of the repo, which is never committed.
-- Access is wide open for now (see the end of the first migration). Lock it down before any real data goes in.
+- Access rules are below. The open "Open for now" policies from the first migrations are gone since the lockdown migration.
 - Migrations so far:
   - `20261008101110_initial_schema.sql`: the six tables.
   - `20261120100629_next_steps_for_trials.sql`: group type, check-in mode and report privacy on groups; activity goal, learning question, question list, check-in timing, headcount and staff notes on sessions; new answer columns (identification, felt included, new partner, easier next time, named/none/skipped for each who-question, answered_at); `anonymous_answers` and `learning_answers`; the `save_check_in` and `save_anonymous_check_in` functions.
   - `20261123130356_next_steps_check_in_fixes.sql`: anonymous groups must be group-only, and `save_check_in` checks the who-answers match the names picked.
-- Every migration so far only adds things (new columns have defaults or are empty, nothing is dropped or renamed), so the live site keeps working while a branch is tested against the same database.
-- Check-ins are saved by calling `save_check_in` (or `save_anonymous_check_in`) with `supabase.rpc()`. Each runs as one transaction, so a check-in is saved completely or not at all. They run with the caller's rights, so they follow the same open policies as the tables.
+  - `20261123143233_keep_live_site_groups_named.sql` and `20261123143422_lock_learning_question.sql`: the report privacy default for the old screens, and the learning question can't change once kids have checked in.
+  - `20261129135017_leader_sign_in_additions.sql` (leader sign-in, part 1): `group_members` and `group_invites`, `groups.created_by`, each session's `checkin_token`, the member policies (next to the open ones), and the functions below. Only adds things, so it went in while the old screens were still live.
+  - `20261129142617_leader_sign_in_lockdown.sql` (part 2): removes the open policies and all table access for anyone not signed in. It only went in together with the sign-in screens, because the old screens read the tables without signing in.
+- Migrations normally only add things (new columns have defaults or are empty, nothing is dropped or renamed), so the live site keeps working while a branch is tested against the same database. The lockdown is the one exception, which is why it's a separate migration.
+- Check-ins are saved by calling `save_check_in_by_token` (or `save_anonymous_check_in_by_token`) with `supabase.rpc()`. Each runs as one transaction, so a check-in is saved completely or not at all. They find the session from its check-in token and then run `save_check_in` (or `save_anonymous_check_in`), with all of their checks. Those two still work for a signed-in leader of the group, with the leader's own rights.
+
+## Who can see what
+
+- **Leaders sign in** with Supabase Auth (email and password; Google once it's switched on, below). Settings: new accounts don't need to confirm their email, passwords have at least 8 characters, the site URL is https://connection-app-alpha.vercel.app, and the allowed redirect addresses are the live site, the Vercel previews (`https://connection-app-*-richard-luns-projects.vercel.app/**`) and `http://localhost:3000`, `http://localhost:5173` and `http://127.0.0.1:3000`. They were set through the Management API (`PATCH /v1/projects/ngstaicldvasddmdypdp/config/auth`); `config.toml` here is only for a local Supabase and isn't pushed.
+- **A leader only reaches their own groups.** Access comes from `group_members` (`owner` or `leader`), never from an email address, because emails aren't checked at sign-up. Whoever makes a group becomes its owner (a trigger on `groups`). Members can read and change everything in their groups: `groups`, `people`, `sessions`, `attendance`, `answers`, `ticks`, `anonymous_answers` and `learning_answers`, through `is_group_member()` and `is_session_member()`. Only the owner can delete a group.
+- **Sharing a group.** The owner makes an invite link with `create_group_invite(group)` (single use, 14 days), and the co-leader opens it signed in, which calls `accept_group_invite(token)`. The owner can remove leaders with `remove_group_leader(group, user)`; nobody can remove the owner. `list_group_leaders(group)` gives a group's leaders with their emails, to its members only.
+- **Kids don't sign in.** Each session has an unguessable `checkin_token`, and the QR code links to `ui/checkin.html?t=TOKEN`. `check_in_context(token)` gives only what the check-in screen needs (the group's name and check-in mode, the session's questions, and the names to tap), and the two `..._by_token` functions save. Those three are the only things open to people who aren't signed in.
+- **Keys.** The publishable key in `lib/config.js` is meant for browsers; what it can reach is decided by the rules above. The secret (service role) key skips every rule: never put it in the repo or in browser code.
+- **A new table** needs row level security turned on and member policies like the ones in the part 1 migration, or nobody can use it.
+
+## Checking the access rules
+
+`tools/check-access.mjs` tries the rules on the real database inside one transaction and always rolls it back, so nothing is kept. It makes up leaders and groups, and checks that people who aren't signed in can't read any table, that one leader can't see another's group, that invites work once, that token check-ins work (and a wrong token doesn't), and that the learning-question lock and skipped-versus-"nobody" still hold. If the lockdown migration isn't applied yet, it applies it inside the transaction first, so you can see what it will do before pushing it.
+
+```
+npm install --no-save pg@8
+node tools/check-access.mjs
+```
+
+It reads the database password from `.env.local` (or `SUPABASE_DB_PASSWORD`). While it runs (a minute at most), the lockdown's changes hold locks on the tables, so the app waits for it; run it when nobody is in the middle of a check-in.
+
+## Turning on "Continue with Google"
+
+The sign-in screen shows the Google button by itself once Google is switched on.
+
+1. In Google Cloud Console (APIs & Services), set up the OAuth consent screen, then create an OAuth client ID of type "Web application".
+2. Add this as an authorized redirect URI: `https://ngstaicldvasddmdypdp.supabase.co/auth/v1/callback`
+3. In Supabase, open Authentication, then Sign In / Providers, then Google. Turn it on, and paste the client ID and client secret.
+4. Open the sign-in screen and try it. Google sends leaders back to the screen they were going to.
+
+## Leader accounts
+
+Richard owns every group made before sign-in. Subin and the QA account (used by the automated browser checks) lead the test groups. Passwords are never in the repo: change one with "Forgot your password?" on the sign-in screen, or in Supabase under Authentication, then Users. Password reset emails come from Supabase's built-in email service, which only sends a few an hour and may only send to members of the Supabase team; set up custom SMTP (Authentication, then Emails) before real leaders rely on it.

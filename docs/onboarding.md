@@ -79,10 +79,12 @@ Then run:
 npm run dev
 ```
 
-1. It prints a link, like `http://localhost:3000`. Open it in your browser.
+1. It prints a link, like `http://localhost:3000`. Open it in your browser. Use that address (not your computer's network address): password reset links and Google sign-in only come back to `localhost:3000`, `localhost:5173` or `127.0.0.1:3000`.
 2. You should see the starter page. After a second, it should say "Connected to the database". That means the app on your computer is talking to Supabase.
 3. If it says "Couldn't reach the database" instead, send me a screenshot.
 4. When you're done, go back to the terminal and press Control+C (not Cmd+C) to stop the app.
+
+Since November 2026, leaders sign in to see their groups. I've made you a leader account with your email (sbk0518@gmail.com), and I'll send you its password separately. You can change it with "Forgot your password?" on the sign-in screen. You're a leader of the test groups, so you'll see them once you sign in, on your computer and on the live site. Kids never sign in: they check in with the QR code or link from the session screen.
 
 ## 8. Check that you can see everything
 
