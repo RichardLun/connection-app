@@ -30,21 +30,26 @@ const FILES = {
 // someone (proximity) isn't friendship, and neither proves belonging.
 // "answered" says whose answer we know, so a student with no links is only
 // counted as "no reported connections" when their answer is known.
+// "when" is when it was collected (Mastrandrea, Fournet & Barrat 2015).
 const RELATIONS = {
   friendship: {
-    label: "Friendship named in a survey (directed: i named j)",
-    answered: "Only students who named at least one friend appear in the file, so a student who answered and named nobody can't be told apart from one who skipped. They count as unknown.",
+    label: "Friendship named in a survey (linked if either student named the other)",
+    when: "Survey filled in during the week of 2 to 6 December 2013",
+    answered: "135 students returned the survey, but only students who named at least one friend appear as namers in the file, so a student who answered and named nobody can't be told apart from one who didn't answer. They count as unknown.",
   },
   diaries: {
-    label: "Contact reported in a diary (directed: i reported contact with j, any duration)",
-    answered: "As for friendship: only students who reported someone appear, so the rest are unknown.",
+    label: "Contact reported in a diary (linked if either student reported it, any duration)",
+    when: "Paper diaries about one school day, 5 December 2013",
+    answered: "As for friendship: 120 students returned a diary, but only students who reported someone appear as reporters, so the rest are unknown.",
   },
   facebook: {
-    label: "Facebook friends (undirected, w = 1), among pairs where it's known",
-    answered: "Students in any known pair shared their Facebook data, so a student with only w = 0 pairs has no Facebook friends here. Students in no pair are unknown.",
+    label: "Facebook friends, among the pairs where it's known (unknown pairs count as no link)",
+    when: "Collected with the Netvizz app; the paper doesn't say when",
+    answered: "Only 17 students shared their Facebook network, which lists the friendships among their own Facebook friends. The 156 students in the known pairs are those friends, so none of them can be said to have no Facebook friends. Whether two students are friends is unknown for most pairs, so density here isn't comparable with the other networks. Students in no known pair are unknown.",
   },
   proximity: {
-    label: "Physically near each other, from wearable sensors (any 20-second contact over 5 days)",
+    label: "Near each other face to face, from wearable sensors (any 20-second contact, 2 to 6 December 2013)",
+    when: "Sensors worn at school, Monday 2 to Friday 6 December 2013",
     answered: "Students who appear in the sensor data took part. Students in the metadata who never appear are unknown.",
   },
 };
@@ -81,9 +86,12 @@ function relationGroup(relation) {
       answered.add(`s${i}`);
     }
   } else if (relation === "facebook") {
+    // Everyone in a known pair is a Facebook friend of a student who shared,
+    // so having no friends in these pairs doesn't mean having none at all.
     for (const [i, j, w] of rows("facebook")) {
+      if (w !== "1") continue;
       answered.add(`s${i}`).add(`s${j}`);
-      if (w === "1") ticks.push({ from: `s${i}`, to: `s${j}`, workedWith: true, talkedTo: false, knewBefore: false });
+      ticks.push({ from: `s${i}`, to: `s${j}`, workedWith: true, talkedTo: false, knewBefore: false });
     }
   } else {
     const seen = new Set();
@@ -139,6 +147,26 @@ function result(label, group, sessionNumber, relation, note = null) {
   };
 }
 
+// sessionGexf labels a file with Connected's own relations ("worked with"),
+// which would mislabel a SocioPatterns network. This writes in the real
+// relationship, when and how it was collected, and the citation, and calls
+// the nodes students.
+function labelGexf(gexf, relation, info) {
+  const description =
+    `SocioPatterns high school 2013, Lycée Thiers, Marseille. Relation: ${info.label}. ${info.when}. ` +
+    "Undirected. Every student in the metadata is a node, including students with no links. " +
+    "Students are numbered, not named. Data: SocioPatterns, CC BY-NC-SA 3.0. Cite Mastrandrea, Fournet " +
+    "and Barrat (2015), PLoS ONE 10(9): e0136497.";
+  return gexf
+    .replace(/<description>[^<]*<\/description>/, `<description>${xml(description)}</description>`)
+    .replaceAll('<attvalue for="relation" value="worked"/>', `<attvalue for="relation" value="${relation}"/>`)
+    .replaceAll(' label="Kid ', ' label="Student ');
+}
+
+function xml(text) {
+  return text.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]);
+}
+
 await download();
 mkdirSync(outDir, { recursive: true });
 const fakeSite = JSON.parse(readFileSync(new URL("../../tests/fixtures/fake-site.json", here), "utf8"));
@@ -152,7 +180,7 @@ const results = {
 for (const [relation, info] of Object.entries(RELATIONS)) {
   const group = relationGroup(relation);
   results[`sociopatterns ${relation}`] = result(info.label, group, 1, "worked", info.answered);
-  writeFileSync(new URL(`sociopatterns-${relation}.gexf`, outDir), sessionGexf(group, 1, "worked"));
+  writeFileSync(new URL(`sociopatterns-${relation}.gexf`, outDir), labelGexf(sessionGexf(group, 1, "worked"), relation, info));
 }
 writeFileSync(new URL("connected-results.json", outDir), JSON.stringify(results, null, 1));
 for (const [name, r] of Object.entries(results)) {
