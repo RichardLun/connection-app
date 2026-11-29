@@ -26,6 +26,8 @@ npm test       # run the tests
 
 Every branch you push gets a preview link from Vercel, which shows up on its pull request.
 
+Leaders sign in to see their groups, and each leader only sees the groups they lead. Kids never sign in: they check in with the link or QR code from the session screen. Open the app at `http://localhost:3000` (the address `npm run dev` prints): password reset links and Google sign-in only come back to the addresses listed in [supabase/README.md](supabase/README.md), which also explains the access rules.
+
 ## AI overviews (Richard maintains this)
 
 Results and Compare have an **Explain these results** button. It asks Claude for
@@ -45,8 +47,9 @@ group or person IDs, raw ticks, individual answers, or free-text notes are sent.
 Overviews are generated on demand, not on every page load. Successful results
 and simultaneous duplicate requests are cached within a running function.
 The function limits output length, times out stalled requests, and has
-best-effort per-instance concurrency and request limits. These are not a
-global spending cap or a replacement for leader authentication.
+best-effort per-instance concurrency and request limits, and only answers
+signed-in leaders (it checks the request's Supabase access token). These are
+not a global spending cap.
 
 For local testing with the API, use `npm run dev:ai` (requires the Vercel CLI).
 `npm run dev` still runs the static screens, but not the server endpoint.

@@ -1,21 +1,32 @@
 // The group screen: a group's kids and sessions, and starting a new session.
 // Open it as group.html?group=GROUP_ID.
-import { loadGroup, addPerson, renamePerson, removePerson, startSession, setReportPrivacy } from "../core/data.js";
+import {
+  loadGroup, addPerson, renamePerson, removePerson, startSession, setReportPrivacy,
+  listLeaders, createInvite, removeLeader,
+} from "../core/data.js";
 import { hasData } from "../core/people.js";
-import { el, getParam, urlFor, showError, today, labelFor, kindTag, PROGRAM_TYPES, ACTIVITY_TYPES } from "./app.js";
+import {
+  el, getParam, urlFor, fullUrl, showError, copyLink, today, labelFor, kindTag, PROGRAM_TYPES, ACTIVITY_TYPES,
+} from "./app.js";
 import { QUESTIONS, choosableQuestionIds, defaultQuestionIds, questionIdsFor } from "../core/questions.js";
 import {
   GROUP_TYPES, CHECK_IN_MODES, REPORT_PRIVACY, CHECK_IN_TIMINGS, optionLabel,
   isSingleActivity, usesNames, asksInteractions, canSwitchPrivacy, sessionWord,
 } from "../core/settings.js";
+import { requireLeader } from "./auth.js";
 
 const groupId = getParam("group");
 const main = document.querySelector("main");
 const backLink = () => el("a", { href: "groups.html" }, "← All groups");
 
 let group; // everything about the group, from loadGroup
+let leader; // the signed-in leader, from requireLeader
+let leaders = []; // who leads this group, owner first, from listLeaders
 
-start();
+requireLeader().then((signedIn) => {
+  leader = signedIn;
+  start();
+});
 
 async function start() {
   if (!groupId) {
@@ -28,11 +39,11 @@ async function start() {
 
   main.replaceChildren(el("p", { className: "muted" }, "Loading..."));
   try {
-    group = await loadGroup(groupId);
+    [group, leaders] = await Promise.all([loadGroup(groupId), listLeaders(groupId)]);
   } catch (error) {
     main.replaceChildren(
       el("h1", {}, "Couldn't load this group"),
-      el("p", {}, "The link might be wrong, or the internet might be down."),
+      el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
       backLink(),
     );
     showError(error);
@@ -80,7 +91,66 @@ function settingsCard() {
         el("button", { type: "button", className: "secondary", onclick: switchPrivacy },
           other === "group_only" ? "Switch to group-only reports" : "Add leader support"))
       : null,
+    leadersPart(),
   );
+}
+
+// Who can open this group. Only its owner can invite or remove leaders (the
+// database checks that too); every leader sees the same groups and results.
+function leadersPart() {
+  const isOwner = leaders.some((l) => l.userId === leader.id && l.role === "owner");
+  const invite = el("div");
+
+  async function remove(person) {
+    if (!confirm(`Remove ${person.email}? They won't see this group any more. The group's check-in links change too, so kids need the new QR code from the session screen.`)) return;
+    try {
+      await removeLeader(group.id, person.userId);
+      start();
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  async function makeInvite(button) {
+    button.disabled = true;
+    try {
+      const link = fullUrl("invite.html", { token: await createInvite(group.id) });
+      const box = el("input", { type: "text", id: "invite-link", readOnly: true, value: link });
+      const note = el("span", { className: "muted" });
+      invite.replaceChildren(
+        el("label", { htmlFor: "invite-link" }, "Send this link to one co-leader"),
+        box,
+        el("div", { className: "actions" },
+          el("button", { type: "button", className: "secondary", onclick: () => copyLink(link, box, note) }, "Copy link"),
+          note,
+        ),
+        el("p", { className: "field-hint muted" }, "It works once, for 14 days. They'll sign in or make an account, then join the group."),
+      );
+    } catch (error) {
+      showError(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  return [
+    el("h3", {}, "Leaders"),
+    el("ul", { className: "list" }, leaders.map((person) => el("li", { className: "row" },
+      el("span", {}, person.email,
+        el("span", { className: "muted" }, [
+          person.role === "owner" ? " · owner" : "",
+          person.userId === leader.id ? " · you" : "",
+        ].join(""))),
+      isOwner && person.role === "leader"
+        ? el("button", { type: "button", className: "secondary", onclick: () => remove(person) }, "Remove")
+        : null,
+    ))),
+    isOwner
+      ? el("div", { className: "actions" },
+        el("button", { type: "button", className: "secondary", onclick: (event) => makeInvite(event.currentTarget) }, "Invite a co-leader"))
+      : el("p", { className: "muted" }, "Only the owner can invite or remove leaders."),
+    invite,
+  ];
 }
 
 function startSessionForm() {

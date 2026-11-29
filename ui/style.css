@@ -54,6 +54,48 @@ header.top > :first-child {
   margin-right: auto;
 }
 
+/* Who is signed in, and Sign out. A long email is cut short on a phone. */
+header.top .leader {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+header.top .leader-email {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 16rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A button that looks like a link, for small things like Sign out. */
+button.plain,
+button.plain:hover {
+  background: none;
+  border: none;
+  color: var(--primary);
+  text-decoration: underline;
+  padding: 0.25rem 0;
+  font-weight: 600;
+}
+
+/* The small links at the bottom of the public screens, like Privacy. */
+footer.site {
+  text-align: center;
+  padding: 1rem;
+  font-size: 0.9rem;
+}
+
+footer.site a {
+  color: var(--muted);
+}
+
 /* The "?" that opens the welcome screen again, and the tips lightbulb.
    The lightbulb is a button, so this also undoes the usual button look. */
 header.top .help {
@@ -176,6 +218,8 @@ label {
 
 input[type="text"],
 input[type="date"],
+input[type="email"],
+input[type="password"],
 select,
 textarea {
   width: 100%;

@@ -141,11 +141,11 @@ For groups that meet regularly, the compare screen shows:
 
 ## 8. Before real kids use it
 
-- **Lock down the database.** Every table still uses the "Open for now"
-  policies from the first migration: anyone with the app's public key can
-  read and change every group. Real data needs leader accounts and policies
-  that only let a leader see their own groups (and kids only add their own
-  check-in). This is the most important thing left.
+- **The database is locked down** (done in November 2026). Leaders sign in,
+  each leader only reaches the groups they lead, and kids check in with the
+  session's secret check-in link, which only opens that session's check-in.
+  `supabase/README.md` explains the rules, and `tools/check-access.mjs`
+  checks them.
 - Agree the question list, answer options and timing with the partner, and
   apply them in `core/questions.js` (`docs/survey-comparison.md`).
 - Agree what the partner can collect and share, and whether summaries can be

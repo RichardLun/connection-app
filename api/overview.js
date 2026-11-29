@@ -1,4 +1,5 @@
 import { validateOverviewData } from "../core/overview.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../lib/config.js";
 
 const MODEL = "claude-sonnet-5-5";
 const CACHE_MS = 60 * 60 * 1000;
@@ -64,9 +65,34 @@ function reply(body, status = 200, headers = {}) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
+// Only signed-in leaders can ask for an overview, so strangers can't run up
+// the AI bill. Supabase says whether the request's access token is a real,
+// current sign-in: "yes", "no", or "unknown" if Supabase couldn't be asked.
+async function signedIn(request, fetchImpl) {
+  const token = request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (!token) return "no";
+  let response;
+  try {
+    response = await fetchImpl(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    console.error("Could not check the sign-in", error);
+    return "unknown";
+  }
+  if (response.status >= 500) return "unknown";
+  if (!response.ok) return "no";
+  const user = await response.json().catch(() => null);
+  return typeof user?.id === "string" && user.is_anonymous !== true ? "yes" : "no";
+}
+
 export function createOverviewHandler({
   getApiKey = () => process.env.ANTHROPIC_API_KEY,
   fetchImpl = globalThis.fetch,
+  // Checks sign-ins with Supabase. Separate from fetchImpl (Anthropic) so
+  // tests can fake each one.
+  authFetchImpl = globalThis.fetch,
   now = Date.now,
 } = {}) {
   const cache = new Map();
@@ -76,6 +102,13 @@ export function createOverviewHandler({
   return async function overview(request) {
     if (request.method !== "POST") {
       return reply({ error: "Use POST to request an overview." }, 405, { Allow: "POST" });
+    }
+    const leader = await signedIn(request, authFetchImpl);
+    if (leader === "unknown") {
+      return reply({ error: "Couldn't check your sign-in just now. Please try again." }, 503);
+    }
+    if (leader !== "yes") {
+      return reply({ code: "signed_out", error: "Sign in again to get an AI overview." }, 401, { "WWW-Authenticate": "Bearer" });
     }
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
       return reply({ error: "Send the overview numbers as JSON." }, 415);

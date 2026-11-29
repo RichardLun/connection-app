@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · Connected</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Public, like the welcome screen: no sign-in, and no tips sheet. -->
+  <header class="top"><a href="welcome.html">Connected</a></header>
+  <main>
+    <h1>Privacy</h1>
+    <p class="muted">Last updated 29 November 2026</p>
+    <p>Connected helps youth group leaders see how connected the kids in their group are. This page says what it keeps, who can see it, and how to have it deleted.</p>
+
+    <h2>Who runs Connected</h2>
+    <p>Connected is run by Richard Lun. For questions, or to see or delete your data, email <a href="mailto:lun.richard.l@gmail.com">lun.richard.l@gmail.com</a>.</p>
+
+    <h2>What Connected keeps</h2>
+    <ul>
+      <li><strong>Leader accounts:</strong> your email address. If you sign in with Google, also the name and profile picture link Google shares when you sign in.</li>
+      <li><strong>Passwords</strong> are handled by Supabase, the sign-in service Connected uses. They're stored scrambled, so nobody can read them.</li>
+      <li><strong>Groups:</strong> each group's name and settings, the kids' names as the leader types them, who came to each session, the session's plan and the leader's notes, and the kids' check-in answers (for example, who they worked or talked with, how connected they feel to the group, and what they learned).</li>
+      <li>Kids don't have accounts. Connected doesn't ask for their email addresses, phone numbers or any other contact details.</li>
+    </ul>
+
+    <h2>Where it's kept</h2>
+    <p>In a Supabase database in the United States. The app itself is hosted by Vercel.</p>
+
+    <h2>Who can see it</h2>
+    <ul>
+      <li>A group's information can only be seen by that group's leaders: whoever made the group, and the co-leaders they invite. The group's owner can remove a co-leader at any time.</li>
+      <li>Kids check in with a link or QR code from their leader. It only lets them pick their name and send their own answers for that session. They can't see anyone else's answers.</li>
+      <li>The people who run Connected can also reach the database, only to keep it working or to deal with a request from you.</li>
+    </ul>
+
+    <h2>AI overviews</h2>
+    <p>If a leader asks for an AI overview of their results, Connected sends only group-level numbers (like how many kids checked in, or an average) to Anthropic, which writes a short summary. Names and individual answers are never sent.</p>
+
+    <h2>No ads, nothing sold</h2>
+    <p>Connected has no ads and doesn't track you on other sites. Your information is never sold or shared for marketing.</p>
+
+    <h2>How long it's kept</h2>
+    <p>Until a leader deletes it, or asks us to. Leaders can remove a kid who hasn't checked in yet from the group's page. To delete a whole group (with its check-ins) or your account, email <a href="mailto:lun.richard.l@gmail.com">lun.richard.l@gmail.com</a>, and we'll delete it.</p>
+
+    <h2>Permission from families</h2>
+    <p>The program running a group is responsible for any permission it needs from families or schools before kids take part.</p>
+
+    <h2>Your browser</h2>
+    <p>Connected doesn't use tracking cookies. It keeps two things in your browser's storage: your sign-in, so you stay signed in, and a note that you've seen the welcome screen.</p>
+
+    <h2>Changes</h2>
+    <p>If this page changes, the date at the top changes too.</p>
+  </main>
+</body>
+</html>

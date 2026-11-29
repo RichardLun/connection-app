@@ -20,6 +20,19 @@ export function fullUrl(page, params = {}) {
   return new URL(urlFor(page, params), location.href).href;
 }
 
+// Copies a link for the leader to paste into a message, and says so in note.
+// Some browsers block copying, so then the link in box is selected instead,
+// to copy by hand.
+export async function copyLink(link, box, note) {
+  try {
+    await navigator.clipboard.writeText(link);
+    note.textContent = "Copied";
+  } catch {
+    box.select();
+    note.textContent = "Couldn't copy. The link is selected, so copy it yourself.";
+  }
+}
+
 // Makes a page element, like el("button", { onclick: save }, "Save").
 // Text goes in as plain text, so a name like "Ana <3" shows up exactly as
 // typed instead of being read as HTML.

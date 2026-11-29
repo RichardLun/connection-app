@@ -61,7 +61,7 @@ Groups  →  Group  →  Session  →  Check-in (kids)
 | Groups | every group, and adding a new one | `ui/groups.html` | 11 |
 | Group | a group's kids and sessions, and starting a session | `ui/group.html?group=ID` | 12 |
 | Session | who's here, and how check-ins are going | `ui/session.html?group=ID&session=N` | 13 |
-| Check-in | kids answer the questions, on their own phones | `ui/checkin.html?group=ID&session=N` | already built |
+| Check-in | kids answer the questions, on their own phones | `ui/checkin.html?t=TOKEN` (the session's check-in token) | already built |
 | Results | one session's numbers, who to check on, and the picture | `ui/results.html?group=ID&session=N` | 14 and 15 |
 | Compare | what changed between two sessions | `ui/compare.html?group=ID` | 16 |
 
@@ -82,8 +82,8 @@ The screens for a group all work roughly the same way:
 |---|---|---|
 | `getParam(name)` | reads a value from the address, always as text | on `group.html?group=abc`, `getParam("group")` gives `"abc"` |
 | `urlFor(page, params)` | builds the address of another screen | `urlFor("results.html", { group: group.id, session: 2 })` |
-| `fullUrl(page, params)` | the same, but the full address starting with https://, for links that leave the app | `fullUrl("checkin.html", { group: group.id, session: 2 })` |
-| `qrCode(link)`, in `ui/qr.js` | draws a QR code that opens a link | `qrCode(fullUrl("checkin.html", { group: group.id, session: 2 }))` |
+| `fullUrl(page, params)` | the same, but the full address starting with https://, for links that leave the app | `fullUrl("checkin.html", checkInParams(session.checkinToken))` |
+| `qrCode(link)`, in `ui/qr.js` | draws a QR code that opens a link | `qrCode(fullUrl("checkin.html", checkInParams(session.checkinToken)))` |
 | `el(tag, props, ...children)` | makes a page element | `el("button", { onclick: save }, "Save")` |
 | `svgEl(tag, attrs, ...children)` | the same, for the parts of a picture | `svgEl("circle", { cx: 50, cy: 50, r: 3 })` |
 | `showError(error)` | shows a red message at the top of the page | `showError(error)` inside a `catch` |
@@ -101,7 +101,7 @@ A few more things about `el`:
 
 Every step ends with a "How to test it" checklist. These are the tools you'll use:
 
-- **Run the app:** `npm run dev`, then open the link it prints. To go straight to a screen, add its address to the end of the link, like `http://localhost:3000/ui/groups.html`.
+- **Run the app:** `npm run dev`, then open the link it prints. To go straight to a screen, add its address to the end of the link, like `http://localhost:3000/ui/groups.html`. Leader screens ask you to sign in first, with your leader account, and then come back to the screen you opened.
 - **The console:** right-click the page, choose Inspect, then the Console tab. Errors show up there in red. If something doesn't work, look there first, and paste the error into Claude Code.
 - **The Table Editor in Supabase:** shows the rows a screen saved.
 - **Phone size:** leaders will mostly use phones. In the Inspect panel, click the icon of a phone and tablet at the top left to see the page at phone size. You can also open your PR's Vercel preview link on your phone.
@@ -127,17 +127,13 @@ There's no PR for this part. It's a chance to see how the app feels for kids, an
    git pull
    ```
 
-2. Open the Practice group's check-in on the live site, on your phone if you can. Kids will get here by scanning a QR code, which you'll add in step 13.
-
-   https://connection-app-alpha.vercel.app/ui/checkin.html?group=68708fce-4f5a-4d74-9f57-a6322b3a51e9&session=1
+2. Open the Practice group's check-in on the live site, on your phone if you can. Kids will get here by scanning a QR code, which you'll add in step 13. (Since leader sign-in, each session's check-in link has its own secret token: sign in on the live site, open Practice group, then session 1, and open the link under the QR code.)
 
 3. Check in as Ana. Say she worked with Ben and talked to Cara, and answer the rest however you like. Because it's her first check-in, she's also asked who she knew before joining the group. Kids only get that question once. At the end, it tells her she's all done.
 4. Tap "Check in someone else", and check in as Ben. Notice that Ana now has a ✓ next to her name, and the page counts how many kids have checked in.
 5. Open the `answers` and `ticks` tables in Supabase, and find the rows you just made. The tables also hold the test groups' rows, so sort by `created_at`, newest first, to put yours at the top.
 6. Tap Ana's name again. It asks before replacing her answers.
-7. Now try the version for kids without a phone, who use the leader's phone instead. Open this link and check in as Cara. At the end, it asks her to pass the phone to the next person, and goes back to the names by itself.
-
-   https://connection-app-alpha.vercel.app/ui/checkin.html?group=68708fce-4f5a-4d74-9f57-a6322b3a51e9&session=1&shared=1
+7. Now try the version for kids without a phone, who use the leader's phone instead. Open the same link with `&shared=1` on the end (the session screen's "Check in on this device" button) and check in as Cara. At the end, it asks her to pass the phone to the next person, and goes back to the names by itself.
 
 8. Ask Claude Code: `Explain ui/checkin.js to me like I'm new to coding.` Your screens will follow the same pattern: load the group, build the page with `el`, and show it.
 
@@ -170,8 +166,8 @@ fails. Explain your plan before writing any code.
 ```
 
 **How to test it:**
-1. Run `npm run dev` and open the link. The first time, the home page shows the welcome screen. Click "Get started" to go to the groups screen. (To see the welcome screen from the home page again, use a private window.)
-2. You should see Practice group, Fake site (test data), Tiny example and Test club, newest first.
+1. Run `npm run dev` and open the link. The first time, the home page shows the welcome screen. Click "Get started", and sign in, to go to the groups screen. (To see the welcome screen from the home page again, use a private window.)
+2. You should see the groups you lead (Practice group, Fake site (test data), Tiny example and Test club), newest first.
 3. Add a group called "My test group", ages 11-13, program type Sports. You should land on its group screen. It's still the starter page, but the address should end with `group.html?group=` and an id.
 4. Click "Connected" at the top of the page to get back to the groups screen. "My test group" is at the top of the list, with "11-13" and "Sports".
 5. Try to add a group without a name. It shouldn't save.
@@ -256,11 +252,12 @@ loadGroup and find the session by its number. Show:
 - a warning naming any kid who has an answer but isn't marked as here,
   saying their answers won't count unless they're ticked
 - Check in: a QR code for kids to scan with their own phones, made with
-  qrCode(fullUrl("checkin.html", { group: ID, session: NUMBER })) from
-  ui/qr.js and ui/app.js. Under it, show the same address with a "Copy
+  qrCode(fullUrl("checkin.html", checkInParams(session.checkinToken)))
+  from ui/qr.js, ui/app.js and core/links.js. Under it, show the same address with a "Copy
   link" button, so the leader can also send it in a group chat.
 - a "Check in on this device" button linking to
-  checkin.html?group=ID&session=NUMBER&shared=1, for kids without a phone
+  checkin.html?t=TOKEN&shared=1 (checkInParams(token, { shared: true })),
+  for kids without a phone
 - a Refresh button that loads the group again, so the leader can watch
   check-ins come in from kids' phones
 - a "See results" link to results.html?group=ID&session=NUMBER

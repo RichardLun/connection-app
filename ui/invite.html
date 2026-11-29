@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join a group · Connected</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top"><a href="groups.html">Connected</a><a class="help" href="welcome.html" aria-label="About Connected" title="About Connected">?</a></header>
+  <main>
+    <p class="muted">Loading...</p>
+  </main>
+  <dialog id="tips" class="tips" aria-labelledby="tips-title">
+    <div>
+      <h2 id="tips-title">On this page</h2>
+      <ol>
+        <li>A group's owner sent you this invite link so you can lead the group with them.</li>
+        <li>Sign in first, or create an account. Then this page adds you to the group and opens it.</li>
+        <li>Each invite link works once, for 14 days. If it has expired or was already used, ask the owner for a new one.</li>
+      </ol>
+      <form method="dialog"><button>Close</button></form>
+    </div>
+  </dialog>
+  <script type="module" src="invite.js"></script>
+  <script type="module" src="tips.js"></script>
+</body>
+</html>

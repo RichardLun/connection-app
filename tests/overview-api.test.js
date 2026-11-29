@@ -3,20 +3,30 @@ import assert from "node:assert/strict";
 import { tinyGroup } from "./fixtures/tiny-group.js";
 import { sessionOverviewData } from "../core/overview.js";
 import { createOverviewHandler } from "../api/overview.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../lib/config.js";
 
 const data = () => sessionOverviewData(tinyGroup(), 1);
 const request = (payload = data(), headers = {}) => new Request("https://connection.example/api/overview", {
   method: "POST",
-  headers: { "Content-Type": "application/json", ...headers },
+  headers: { "Content-Type": "application/json", Authorization: "Bearer leader-token", ...headers },
   body: JSON.stringify(payload),
 });
+// A fake Supabase that knows one signed-in leader, "leader-token".
+const supabaseAuth = async (url, options) => {
+  assert.equal(url, `${SUPABASE_URL}/auth/v1/user`);
+  assert.equal(options.headers.apikey, SUPABASE_PUBLISHABLE_KEY);
+  return options.headers.Authorization === "Bearer leader-token"
+    ? Response.json({ id: "leader-1", email: "leader@example.com" })
+    : Response.json({ code: 403, msg: "invalid JWT" }, { status: 403 });
+};
+const createHandler = (options) => createOverviewHandler({ authFetchImpl: supabaseAuth, ...options });
 const generated = () => Response.json({
   stop_reason: "end_turn",
   content: [{ type: "text", text: "Five of six people checked in.\n\nSome reports are missing.\n\nTry a partner activity." }],
 });
 
 test("unconfigured AI explicitly reports setup missing without calling Anthropic", async () => {
-  const handler = createOverviewHandler({
+  const handler = createHandler({
     getApiKey: () => undefined,
     fetchImpl: () => { assert.fail("must not call Anthropic without a key"); },
   });
@@ -26,14 +36,14 @@ test("unconfigured AI explicitly reports setup missing without calling Anthropic
 });
 
 test("wrong methods, content types, malformed or oversized JSON are rejected", async () => {
-  const handler = createOverviewHandler({
+  const handler = createHandler({
     getApiKey: () => "test-key",
     fetchImpl: () => { assert.fail("invalid input must not reach Anthropic"); },
   });
   assert.equal((await handler(new Request("https://connection.example/api/overview"))).status, 405);
   assert.equal((await handler(request(data(), { "Content-Type": "text/plain" }))).status, 415);
   const broken = new Request("https://connection.example/api/overview", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: "{",
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer leader-token" }, body: "{",
   });
   assert.equal((await handler(broken)).status, 400);
   assert.equal((await handler(request({ note: "x".repeat(9000) }))).status, 413);
@@ -43,7 +53,7 @@ test("wrong methods, content types, malformed or oversized JSON are rejected", a
 test("provider receives only validated aggregates and successful overviews are cached", async () => {
   let calls = 0;
   let time = Date.now();
-  const handler = createOverviewHandler({
+  const handler = createHandler({
     getApiKey: () => "test-key",
     now: () => time,
     fetchImpl: async (url, options) => {
@@ -73,7 +83,7 @@ test("provider receives only validated aggregates and successful overviews are c
 test("concurrent identical requests make one provider call and each response can be read", async () => {
   let finish;
   let calls = 0;
-  const handler = createOverviewHandler({
+  const handler = createHandler({
     getApiKey: () => "test-key",
     fetchImpl: () => {
       calls++;
@@ -91,7 +101,7 @@ test("concurrent identical requests make one provider call and each response can
 
 test("changed session numbers have separate cache entries", async () => {
   let calls = 0;
-  const handler = createOverviewHandler({
+  const handler = createHandler({
     getApiKey: () => "test-key",
     fetchImpl: async () => { calls++; return generated(); },
   });
@@ -113,7 +123,7 @@ test("upstream errors and truncated or empty responses are visible and not cache
     [() => { throw new TypeError("fetch failed"); }, 502],
   ]) {
     let calls = 0;
-    const handler = createOverviewHandler({
+    const handler = createHandler({
       getApiKey: () => "test-key",
       fetchImpl: async () => { calls++; return provider(); },
     });
@@ -131,7 +141,7 @@ test("upstream errors and truncated or empty responses are visible and not cache
 
 test("too many new requests return a visible retry response; cached ones still work", async () => {
   let time = Date.now();
-  const handler = createOverviewHandler({
+  const handler = createHandler({
     getApiKey: () => "test-key",
     now: () => time,
     fetchImpl: async () => generated(),
@@ -153,7 +163,7 @@ test("too many new requests return a visible retry response; cached ones still w
 
 test("a third different concurrent request is limited", async () => {
   const finishes = [];
-  const handler = createOverviewHandler({
+  const handler = createHandler({
     getApiKey: () => "test-key",
     fetchImpl: () => new Promise((resolve) => finishes.push(() => resolve(generated()))),
   });
@@ -168,4 +178,35 @@ test("a third different concurrent request is limited", async () => {
   finishes.forEach((finish) => finish());
   assert.equal((await first).status, 200);
   assert.equal((await second).status, 200);
+});
+
+test("only signed-in leaders can ask for an overview", async () => {
+  let checks = 0;
+  const handler = createHandler({
+    getApiKey: () => "test-key",
+    authFetchImpl: async (url, options) => { checks++; return supabaseAuth(url, options); },
+    fetchImpl: async () => generated(),
+  });
+  const noToken = await handler(request(data(), { Authorization: "" }));
+  assert.equal(noToken.status, 401);
+  assert.equal((await noToken.json()).code, "signed_out");
+  assert.equal((await handler(request(data(), { Authorization: "Basic abc" }))).status, 401);
+  assert.equal(checks, 0, "a request without a Bearer token never reaches Supabase");
+  assert.equal((await handler(request(data(), { Authorization: "Bearer expired-token" }))).status, 401);
+  assert.equal((await handler(request())).status, 200);
+  assert.equal(checks, 2);
+});
+
+test("unsigned requests never reach Anthropic, and a Supabase outage isn't a sign-out", async () => {
+  const handler = (authFetchImpl) => createHandler({
+    getApiKey: () => "test-key",
+    authFetchImpl,
+    fetchImpl: () => { assert.fail("must not call Anthropic without a signed-in leader"); },
+  });
+  const anonymous = async () => Response.json({ id: "guest", is_anonymous: true });
+  assert.equal((await handler(anonymous)(request())).status, 401);
+  const down = async () => { throw new TypeError("fetch failed"); };
+  assert.equal((await handler(down)(request())).status, 503);
+  const broken = async () => new Response("oops", { status: 502 });
+  assert.equal((await handler(broken)(request())).status, 503);
 });

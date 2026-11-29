@@ -1,7 +1,9 @@
-// Saving to and loading from the database.
+// Saving to and loading from the database, and signing leaders in.
 // Supabase returns { data, error } instead of throwing, so every function
 // checks error itself. Otherwise a failed save would look like it worked.
-import { supabase } from "../lib/supabase.js";
+// What each leader can see is decided by the database's access rules
+// (supabase/README.md), not here: a leader only gets their own groups.
+import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../lib/supabase.js";
 
 // groupType, checkInMode and reportPrivacy use the values in core/settings.js.
 // Left out, it's a regular group with names and interactions, and group-only
@@ -196,19 +198,48 @@ function answerRow(answers) {
   };
 }
 
-// Saves one kid's check-in in a single database call (save_check_in in
-// supabase/migrations/), so it's all saved or, if anything fails, none of it
-// is and the kid can try again. The statuses say how each "who" question was
-// answered: "named", "none" (tapped Nobody), "skipped", or null if it wasn't
-// asked this time.
-export async function saveCheckIn(sessionId, {
+// What the check-in screen needs for one session, from the token in its
+// link. Kids don't sign in, so they can't read the tables: this asks the
+// database for just the group's name and settings, the session's questions,
+// and the names to tap (none for a group without names). Gives null if the
+// link is old or wrong.
+export async function loadCheckIn(token) {
+  const { data, error } = await supabase.rpc("check_in_context", { p_token: token });
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    group: { id: data.group.id, name: data.group.name, checkInMode: data.group.check_in_mode },
+    session: {
+      number: data.session.number,
+      questions: data.session.questions,
+      learningQuestion: data.session.learning_question,
+    },
+    // checkedIn is this session; checkedInBefore is any session of the group,
+    // this one included.
+    people: data.people.map((person) => ({
+      id: person.id,
+      name: person.name,
+      present: person.present,
+      checkedIn: person.checked_in,
+      checkedInBefore: person.checked_in_before,
+    })),
+  };
+}
+
+// Saves one kid's check-in in a single database call (save_check_in_by_token
+// in supabase/migrations/), so it's all saved or, if anything fails, none of
+// it is and the kid can try again. The statuses say how each "who" question
+// was answered: "named", "none" (tapped Nobody), "skipped", or null if it
+// wasn't asked this time. When it wasn't, the database keeps the kid's
+// earlier answer to it.
+export async function saveCheckIn(token, {
   personId, workedWith = [], talkedTo = [], knewBefore = [],
   workedWithStatus = null, talkedToStatus = null, knewBeforeStatus = null,
   learningAnswer = null, ...answers
 }) {
   const tapped = [...new Set([...workedWith, ...talkedTo, ...knewBefore])];
-  const { error } = await supabase.rpc("save_check_in", {
-    p_session_id: sessionId,
+  const { error } = await supabase.rpc("save_check_in_by_token", {
+    p_token: token,
     p_person_id: personId,
     p_answer: {
       ...answerRow(answers),
@@ -230,9 +261,9 @@ export async function saveCheckIn(sessionId, {
 // The same for a group that checks in without names. responseId comes from
 // crypto.randomUUID() on the check-in screen, so trying again after a
 // dropped connection updates the same check-in instead of adding another.
-export async function saveAnonymousCheckIn(sessionId, responseId, { learningAnswer = null, ...answers }) {
-  const { error } = await supabase.rpc("save_anonymous_check_in", {
-    p_session_id: sessionId,
+export async function saveAnonymousCheckIn(token, responseId, { learningAnswer = null, ...answers }) {
+  const { error } = await supabase.rpc("save_anonymous_check_in_by_token", {
+    p_token: token,
     p_response_id: responseId,
     p_answer: answerRow(answers),
     p_learning_answer: learningAnswer,
@@ -304,6 +335,7 @@ export async function loadGroup(groupId) {
     sessions: sessions.map((session) => ({
       id: session.id,
       number: session.number,
+      checkinToken: session.checkin_token,
       date: session.date,
       activityType: session.activity_type,
       activityNote: session.activity_note,
@@ -349,4 +381,103 @@ export async function loadGroup(groupId) {
         })),
     })),
   };
+}
+
+// Sharing a group with co-leaders. Each leader only sees the groups they're
+// a member of. The owner (whoever made the group) can invite and remove
+// leaders; the database checks that, so the screens only hide the buttons.
+
+// The group's leaders, owner first: { userId, email, role, addedAt }.
+export async function listLeaders(groupId) {
+  const { data, error } = await supabase.rpc("list_group_leaders", { p_group_id: groupId });
+  if (error) throw error;
+  return data.map((row) => ({ userId: row.user_id, email: row.email, role: row.role, addedAt: row.added_at }));
+}
+
+// Makes a new invite link's token. Each one works once, for 14 days.
+export async function createInvite(groupId) {
+  const { data, error } = await supabase.rpc("create_group_invite", { p_group_id: groupId });
+  if (error) throw error;
+  return data;
+}
+
+// Joins the signed-in leader to the invite's group, and gives back its id.
+export async function acceptInvite(token) {
+  const { data, error } = await supabase.rpc("accept_group_invite", { p_token: token });
+  if (error) throw error;
+  return data;
+}
+
+export async function removeLeader(groupId, userId) {
+  const { error } = await supabase.rpc("remove_group_leader", { p_group_id: groupId, p_user_id: userId });
+  if (error) throw error;
+}
+
+// Signing in. Leaders sign in with an email and password (or Google, once
+// Richard turns it on). Kids never sign in: they check in with the link.
+
+// The signed-in leader ({ id, email }), or null.
+export async function currentLeader() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  const user = data.session?.user;
+  return user ? { id: user.id, email: user.email } : null;
+}
+
+// The signed-in leader's access token, for the AI overview, or null.
+export async function accessToken() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+export async function signIn(email, password) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+// New accounts can be used straight away: the project doesn't ask leaders to
+// confirm their email first.
+export async function signUp(email, password) {
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) throw error;
+  if (!data.session) throw new Error("Your account was made, but you're not signed in yet. Try signing in.");
+}
+
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+// Emails a link that comes back to returnTo, where the leader sets a new password.
+export async function sendPasswordReset(email, returnTo) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: returnTo });
+  if (error) throw error;
+}
+
+export async function setNewPassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+// Calls back when a password reset link has just signed the leader in.
+export function onPasswordRecovery(callback) {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") callback();
+  });
+}
+
+// Whether "Continue with Google" is switched on for the project yet.
+export async function googleEnabled() {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+    return response.ok && (await response.json()).external?.google === true;
+  } catch {
+    return false;
+  }
+}
+
+// Leaves for Google, which comes back to returnTo signed in.
+export async function signInWithGoogle(returnTo) {
+  const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnTo } });
+  if (error) throw error;
 }

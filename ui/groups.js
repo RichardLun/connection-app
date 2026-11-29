@@ -2,10 +2,11 @@
 import { listGroups, createGroup } from "../core/data.js";
 import { el, showError, urlFor, labelFor, PROGRAM_TYPES } from "./app.js";
 import { GROUP_TYPES, CHECK_IN_MODES, REPORT_PRIVACY, optionLabel } from "../core/settings.js";
+import { requireLeader } from "./auth.js";
 
 const main = document.querySelector("main");
 
-start();
+requireLeader().then(start);
 
 async function start() {
   main.replaceChildren(el("h1", {}, "Groups"), el("p", { className: "muted" }, "Loading..."));
@@ -21,7 +22,7 @@ async function start() {
   main.replaceChildren(
     el("h1", {}, "Groups"),
     groups.length === 0
-      ? el("p", { className: "muted" }, "No groups yet. Add your first one below.")
+      ? el("p", { className: "muted" }, "No groups yet. Add your first one below, or ask a group's owner to invite you to theirs.")
       : el("ul", { className: "list" }, groups.map(groupRow)),
     addGroupForm(),
   );

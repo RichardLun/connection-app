@@ -8,13 +8,14 @@ import { el, getParam, urlFor, showError, formatNumber, kindTag } from "./app.js
 import { drawPicture, pictureKey } from "./picture.js";
 import { comparisonOverviewData } from "../core/overview.js";
 import { overviewCard } from "./overview.js";
+import { requireLeader } from "./auth.js";
 
 const groupId = getParam("group");
 const main = document.querySelector("main");
 // Kept in one place so changing a dropdown redraws just this part.
 const comparison = el("div", {});
 
-start();
+requireLeader().then(start);
 
 async function start() {
   if (!groupId) {
@@ -31,7 +32,7 @@ async function start() {
   } catch (error) {
     main.replaceChildren(
       el("h1", {}, "Couldn't load this group"),
-      el("p", {}, "The link might be wrong, or the internet might be down."),
+      el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
       el("a", { href: "groups.html" }, "← All groups"),
     );
     showError(error);
