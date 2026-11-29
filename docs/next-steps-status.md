@@ -20,11 +20,11 @@ behind each screen. The step 6 and 7 write-ups were also redone:
 - **Every "Richard:" item is built.** Five rows below are only partly done,
   because of the gaps listed under "Gaps found in this check" or the missing
   survey draft.
-- **Before any trial with real kids**, the database has to be locked down:
-  every table can still be read and changed by anyone with the app's public
-  key (`docs/trials.md`, section 8). Leader sign-in is being built in a
-  separate change. Until then, "group-only" is a promise about what the
-  screens show, not about who can read the data.
+- **The database is locked down** (leader sign-in, November 2026): each
+  leader only reaches the groups they lead, and kids check in with the
+  session's secret link (`docs/trials.md`, section 8, and
+  `supabase/README.md`). "Group-only" is still a promise about what the
+  screens show to the group's own leaders.
 - **Two of Subin's items don't need GFM** and have drafts ready for her:
   the question labels (step 1) and the notes on the public data (step 7).
   The survey draft's exact wording (step 4) also doesn't need GFM: whoever
@@ -104,7 +104,7 @@ behind each screen. The step 6 and 7 write-ups were also redone:
 | Richard: a **report based only on survey answers** for a partner that can't collect names or ask who interacted with whom | Done | Check-in modes "Names, survey questions only" and "No names, survey questions only" (`CHECK_IN_MODES` in `core/settings.js`). A group without names types in how many attended. The report then has no network sections |
 | **Build a data import only after the partner agrees** | Not built on purpose | `docs/trials.md`, section 7 |
 | **Belonging answers alone can't tell us who is connected to whom** | Done | Said on the results and report screens and in the CSV for groups without the who-questions |
-| **Before any trial, fix the conflict** between promising group-only reports and identifying kids who need support | Partly: done in the app, database still open | Each group has an explicit report-privacy setting (`core/settings.js`). New groups are group-only unless the leader picks leader support. Group-only groups show no names or flags on results, compare, the report or the AI overview. A group can only switch to leader support before anyone has checked in. Exports never have names or ids. Still to do: lock down the database (see "In short"), and gaps 3 and 4 |
+| **Before any trial, fix the conflict** between promising group-only reports and identifying kids who need support | Done in the app; the database is locked down to each group's leaders | Each group has an explicit report-privacy setting (`core/settings.js`). New groups are group-only unless the leader picks leader support. Group-only groups show no names or flags on results, compare, the report or the AI overview. A group can only switch to leader support before anyone has checked in. Exports never have names or ids. Still to do: gaps 3 and 4 |
 | Subin: ask GFM what its survey and permissions allow, and what can be shared or published | Waits on GFM | |
 
 ## Step 9. Single activities and regular groups
@@ -178,6 +178,6 @@ file losing who named whom.
   and younger-child Q3, for `docs/survey-comparison.md`.
 - **Subin's review** of `docs/question-labels.md` and
   `docs/public-data-notes.md`, and her choice of research question.
-- **Richard:** the database lock-down (leader sign-in, in progress), and
-  decisions on the gaps above.
+- **Richard:** decisions on the gaps above. (The database lock-down, with
+  leader sign-in, is done.)
 - **A partner** that meets regularly and agrees to try Connected.
