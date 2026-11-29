@@ -33,7 +33,9 @@ The start form asks for:
   the database refuses the change. If it's cleared while a kid has the
   check-in open, their check-in still saves, without the learning answer.
 - **When kids check in**: right after the activity, at the end of the
-  session, or later.
+  session, or later the same day. Always on the day of the activity, because
+  several questions ask about "today". (Sessions made before December 2026
+  could also choose another day; they keep that choice and its label.)
 - **Questions**: tick which to ask. Every question shows its kind and whether
   it's research-tested (`docs/question-labels.md`). Groups asking who worked
   or talked with whom always get those two. For a group that meets regularly,

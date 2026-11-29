@@ -4,7 +4,9 @@ import {
   KINDS, QUESTIONS, QUESTION_ORDER, ORIGINAL_QUESTION_IDS, RATING_IDS,
   sessionQuestionIds, hasNetwork, choosableQuestionIds, defaultQuestionIds, questionIdsFor,
 } from "../core/questions.js";
-import { canSwitchPrivacy, showsIndividuals } from "../core/settings.js";
+import {
+  canSwitchPrivacy, showsIndividuals, CHECK_IN_TIMINGS, nextCheckInTiming, optionLabel,
+} from "../core/settings.js";
 import { tinyGroup } from "./fixtures/tiny-group.js";
 
 test("every question has one kind, wording, a source and a place to keep its answer", () => {
@@ -66,4 +68,18 @@ test("privacy: leader support needs names and interactions, and can't be turned 
   assert.equal(canSwitchPrivacy(group, "group_only"), true);
   assert.equal(canSwitchPrivacy(group, "leader_support"), false);
   assert.equal(canSwitchPrivacy({ ...group, sessions: [] }, "leader_support"), true);
+});
+
+test("timing: new sessions check in the same day, and older sessions keep their label", () => {
+  const offered = CHECK_IN_TIMINGS.filter((t) => !t.retired).map((t) => t.value);
+  assert.deepEqual(offered, ["right_after_activity", "end_of_session", "later_same_day"]);
+  assert.equal(optionLabel(CHECK_IN_TIMINGS, "later_same_day"), "Later the same day");
+  assert.equal(optionLabel(CHECK_IN_TIMINGS, "later_day"), "Later (the same day or another day)");
+
+  const group = tinyGroup();
+  const single = { ...group, groupType: "single_activity" };
+  assert.equal(nextCheckInTiming(group, { checkInTiming: "later_same_day" }), "later_same_day");
+  assert.equal(nextCheckInTiming(group, { checkInTiming: "later_day" }), "end_of_session");
+  assert.equal(nextCheckInTiming(group, undefined), "end_of_session");
+  assert.equal(nextCheckInTiming(single, undefined), "right_after_activity");
 });

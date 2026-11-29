@@ -38,11 +38,23 @@ export const REPORT_PRIVACY = [
   },
 ];
 
+// Several questions say "today", so kids always check in on the day of the
+// activity. Sessions made before December 2026 could choose "another day":
+// they keep that choice and its label, but new sessions can't pick it.
 export const CHECK_IN_TIMINGS = [
   { value: "right_after_activity", label: "Right after the activity" },
   { value: "end_of_session", label: "At the end of the session" },
-  { value: "later_day", label: "Later (the same day or another day)" },
+  { value: "later_same_day", label: "Later the same day" },
+  { value: "later_day", label: "Later (the same day or another day)", retired: true },
 ];
+
+// A new session keeps the last one's timing, so repeated check-ins stay
+// comparable, unless that timing can't be chosen any more.
+export function nextCheckInTiming(group, last) {
+  const timing = CHECK_IN_TIMINGS.find((t) => t.value === last?.checkInTiming);
+  if (timing && !timing.retired) return timing.value;
+  return isSingleActivity(group) ? "right_after_activity" : "end_of_session";
+}
 
 export function isSingleActivity(group) {
   return group.groupType === "single_activity";

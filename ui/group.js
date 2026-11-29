@@ -10,7 +10,7 @@ import {
 } from "./app.js";
 import { QUESTIONS, choosableQuestionIds, defaultQuestionIds, questionIdsFor } from "../core/questions.js";
 import {
-  GROUP_TYPES, CHECK_IN_MODES, REPORT_PRIVACY, CHECK_IN_TIMINGS, optionLabel,
+  GROUP_TYPES, CHECK_IN_MODES, REPORT_PRIVACY, CHECK_IN_TIMINGS, optionLabel, nextCheckInTiming,
   isSingleActivity, usesNames, asksInteractions, canSwitchPrivacy, sessionWord,
 } from "../core/settings.js";
 import { requireLeader } from "./auth.js";
@@ -165,10 +165,9 @@ function startSessionForm() {
   const goal = el("textarea", { id: "goal", rows: 2, maxLength: 500, "aria-describedby": "goal-hint" });
   const learning = el("textarea", { id: "learning", rows: 2, maxLength: 500, "aria-describedby": "learning-hint" });
   const timing = el("select", { id: "timing" },
-    CHECK_IN_TIMINGS.map((t) => el("option", { value: t.value }, t.label)),
+    CHECK_IN_TIMINGS.filter((t) => !t.retired).map((t) => el("option", { value: t.value }, t.label)),
   );
-  // Same timing as last time, so repeated check-ins stay comparable.
-  timing.value = last?.checkInTiming ?? (isSingleActivity(group) ? "right_after_activity" : "end_of_session");
+  timing.value = nextCheckInTiming(group, last);
   const picked = new Set(defaultQuestionIds(group));
   const boxes = choosableQuestionIds(group).map((id) => ({
     id,
