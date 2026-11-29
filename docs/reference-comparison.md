@@ -8,30 +8,126 @@ Connected's networks into [Gephi](https://gephi.org/) to compare the pictures.
 
 ## Question design: Network Canvas
 
-Network Canvas is free software for collecting network data in interviews.
-Its [roster name generator](https://documentation.networkcanvas.dev/en/design-protocols/interface-documentation/name-generator-roster)
-shows a list of people (a roster) and the participant picks who fits each
-prompt.
+[Network Canvas](https://networkcanvas.com/) is free software for network
+interviews. We read its documentation on 29 November 2026 and compared it
+with Connected's check-in (`ui/checkin.js`) and question list
+(`core/questions.js`). The survey draft isn't in this repository, so this
+compares Network Canvas with the live tool only.
 
-| | Network Canvas | Connected | Difference |
+### How Network Canvas asks
+
+- **Building blocks.** An interview is a series of screens ("stages"), each
+  made from one [interface](https://documentation.networkcanvas.com/en/design-protocols/key-concepts/interfaces).
+  A stage can hold several [prompts](https://documentation.networkcanvas.com/en/design-protocols/key-concepts/prompts),
+  each a question shown to the participant.
+- **Naming people.** "Name generators" create the people a participant knows.
+  They can type names from memory ([quick add or forms](https://documentation.networkcanvas.com/en/design-protocols/interface-documentation/name-generator-using-quick-add))
+  or pick them from a list ([roster](https://documentation.networkcanvas.com/en/design-protocols/interface-documentation/name-generator-roster)).
+  A roster under 100 people shows everyone, in an order the researcher sets,
+  and participants can re-sort it; a bigger roster needs a search first.
+  Cards can show more than the name, to tell apart people with similar names.
+- **Limits.** A stage can have a minimum and a maximum number of people.
+  The participant sees "Minimum not reached" or "Maximum reached".
+- **Several relationships.** A person picked from a roster becomes a node
+  only once, so a later roster prompt doesn't list them again. Prompts can
+  tag the people named with a true/false variable (for example
+  `close_friend`), and on the typed name generators "side panels" bring back
+  people named earlier so they can be named again for a new prompt.
+- **Ties between other people.** The participant can draw lines between the
+  people they named (Sociogram), answer yes or no for every pair
+  ([Dyad Census](https://documentation.networkcanvas.com/en/design-protocols/interface-documentation/dyad-census),
+  one prompt per kind of tie, n(n-1)/2 pairs per prompt), rate each tie's
+  strength (Tie-Strength Census) or sort people into categories (Ordinal and
+  Categorical Bin).
+- **Skip logic** shows or skips a whole stage depending on the answers so far
+  ([shared options](https://documentation.networkcanvas.com/en/design-protocols/interface-documentation/shared)).
+  It isn't about a participant skipping a question.
+- **Whole-group studies.** Network Canvas is built around one person's own
+  network (an "ego network"). For a whole class, its
+  [roster guide](https://documentation.networkcanvas.com/en/design-protocols/tutorials/working-with-rosters#tips-for-rosters-in-sociocentric-studies)
+  suggests an "identify yourself" stage (minimum and maximum of 1, tagged
+  `is_ego`), then nominations from the roster. Everyone's nominations are
+  combined into one network afterwards, outside Network Canvas.
+- **Export** ([data export](https://documentation.networkcanvas.com/en/analyze-data/data-export)):
+  one set of files per interview (or merged for all interviews), as CSV (one
+  file for the participant, one per kind of person, one per kind of tie) or
+  GraphML, with ids for every
+  participant, person and tie. Unanswered optional questions are blank
+  cells. Cells starting with `=`, `+`, `-` or `@` get an apostrophe, as in
+  Connected.
+
+### Side by side
+
+| | Network Canvas | Connected | Verdict |
 |---|---|---|---|
-| Who is answering | An "identify yourself" stage: pick yourself from the roster (minimum and maximum of 1) | Tap your name on the list of kids marked as here | Same idea. Groups that can't collect names skip it |
-| Naming people | One prompt per relationship, picking from a roster | One question per relationship (worked with, talked to, knew before), tapping names from the kids who are here | Same idea. Connected's roster is only the kids at that session |
-| Naming nobody | Each stage can set a minimum and maximum number of people. With no minimum, a participant can move on with nobody picked, which (as far as the documentation shows) is stored the same way as not answering: no people for that prompt | A **Nobody** button. Moving on without picking anyone is recorded as a skip | Connected records the difference, so "nobody" and "skipped" never get mixed up |
-| Kinds of relationship | Each prompt can make a different edge type | Worked with, talked to and knew before are kept as separate yes/no answers | Same. Connected's numbers use "worked with or talked to"; the exports keep each kind apart and labelled |
-| Ties between other people | A sociogram where the participant draws ties between people they named | Not asked. Kids only report their own ties | Connected's network is built from everyone's own reports (a whole-group network), not one person's view of everyone |
-| Export | CSV and GraphML files per interview | CSV report (group-level numbers) and a GEXF network file per session | Different formats; both open in Gephi |
+| Whose network | One participant's own network per interview; a whole group only by combining interviews afterwards | The whole group: every kid reports their own links to the others there, and Connected joins them at once | Different on purpose: Connected is about the group |
+| Who is answering | "Identify yourself" stage from the roster | Tap your own name; survey-only groups skip names | Same idea |
+| The list of names | Roster cards; the researcher sets the order and participants can re-sort; search for big rosters | Kids marked as here, in alphabetical order, all on one screen, no search. "Knew before" lists the whole group | Same idea. The fixed order is a risk (design question 3 below) |
+| One question per relationship | A rostered person is listed once; later prompts tag or re-add them | Each who-question shows the full list again, so a kid can be tapped for "worked with" and "talked to" | Different on purpose: simpler for kids, like a paper roster with a column per question |
+| Naming from memory | Possible (quick add, forms) | Not possible: only names on the list | Different on purpose: kids name others who were there |
+| Naming nobody | The documentation describes no "nobody" answer: a prompt with no one named leaves no rows in the export, the same as moving on without answering. A minimum of 1 forces a name | A **Nobody** button. Moving on without a pick is saved as "skipped" and stays blank | Connected keeps the difference, which Network Canvas can't |
+| Limits on names | Optional minimum and maximum per stage | No limit. Zero names needs Nobody or a skip | Different. The lack of a maximum is a risk (design question 4) |
+| Ties between other kids | Sociogram, Dyad Census | Not asked: kids only report their own links | Different on purpose: less time, and kids don't report on each other |
+| Strength of a tie | Tie-Strength Census, Ordinal Bin | Yes or no for each relationship | Different on purpose: kept short |
+| A relationship from before | No special rule | "Knew before" is asked only at a kid's first check-in in the group | Connected's own rule; has gaps (design question 2) |
+| How answers are stored | One kind of tie per prompt, each in its own file | One row for each kid a kid named (`ticks`), with three yes/no answers: worked with, talked to, knew before. Who named whom is kept | Same separation. Connected's numbers use "worked with or talked to", labelled as such |
+| Export | Every answer, with ids, per interview | CSV of group-level numbers only (no names, ids or answers), and one undirected Gephi file per relationship with numbered kids | Different on purpose (privacy). Direction is lost in the Gephi file (design question 5) |
 
-What Connected took from this: the explicit Nobody answer (item 6 in
-`docs/survey-comparison.md`), one prompt per relationship, and keeping each
-relationship as its own labelled network.
+What Connected took from Network Canvas: one question per relationship,
+each relationship stored and exported on its own and labelled, and an
+explicit "identify yourself" step. What Connected does that Network Canvas
+doesn't: an explicit **Nobody**, so "nobody" and "skipped" are never mixed
+up (`docs/survey-comparison.md`, item 6).
+
+### Design questions for Richard
+
+None of these is a calculation error, and nothing has been changed. Each
+could make the answers mean something other than what the screens say.
+
+1. **"Today" in the questions, but check-ins can be on another day.** The
+   who-questions ask "Who did you work with today?" and "Who did you talk to
+   today?", and "felt included" and "first time" also say "today". A session
+   can be set to check in "Later (the same day or another day)"
+   (`CHECK_IN_TIMINGS` in `core/settings.js`). A kid answering the next day
+   would answer about the wrong day. *Fix:* don't offer "another day" when a
+   session asks a "today" question, or add new question ids worded "during
+   the activity" (the catalog rule: changed wording gets a new id).
+2. **"Knew before" can be missed or cut short.** It's asked only at a kid's
+   first check-in in the group (`checkedInBefore` in `ui/checkin.js`), even if
+   that check-in didn't include the question, so a group that adds it later
+   never asks the kids who already checked in. Kids can also name group
+   members who are away that day, but the network only keeps kids marked as
+   here (`buildNetwork` in `core/network.js`), so those links are left out of
+   the "knew before" Gephi file, and each session's file only has the kids
+   who first checked in that session. It isn't used in any number yet.
+   *Fix:* ask it at a kid's first check-in that includes the question; build
+   the "knew before" network across all sessions, with every group member.
+3. **Names are always in alphabetical order.** The same kids are at the top
+   of every list, every session. On a long list, people tend to pick names
+   near the top more often, so those kids could get more links just from
+   their names. Network Canvas lets the researcher choose the order and lets
+   participants re-sort. *Fix (pick one):* shuffle the list for each
+   check-in; or keep alphabetical order for small groups and add a search
+   box for large ones; or, after a trial, check whether a kid's place in the
+   list predicts how often they were named.
+4. **No maximum, and a link counts if either kid named the other.** One kid
+   who taps everyone links to the whole group, which raises density and
+   centralization for everyone. *Fix:* keep no limit (a cap would lose real
+   links), but show on the report how many kids named most of the group, or
+   also show the number of links both kids named.
+5. **Direction is lost in the export.** The database keeps who named whom,
+   but the Gephi file is undirected, so nobody can check in Gephi whether
+   links are returned (reciprocity), which a network researcher may want.
+   *Fix:* with a partner's agreement, offer a directed file (still numbered,
+   no names).
 
 ## Calculations: NetworkX
 
 `tools/public-data/` runs Connected's own `core/` code, then rebuilds every
 network separately with NetworkX (from the raw ticks, and straight from the
 downloaded files for the public data) and compares every number. Run it with
-the commands in `tools/public-data/README.md`. Results on 23 November 2026:
+the commands in `tools/public-data/README.md`. Results on 29 November 2026
+(the same as on 23 November):
 
 | Network | People | Links (Connected / NetworkX) | Density | Centralization | Degree 0: no reported connections + unknown = NetworkX isolates | Every degree matches |
 |---|---|---|---|---|---|---|
@@ -42,7 +138,7 @@ the commands in `tools/public-data/README.md`. Results on 23 November 2026:
 | Fake site, session 2 | 16 | 22 / 22 | 0.1833 / 0.1833 | 0.6286 / 0.6286 | 2 + 1 = 3 | yes |
 | SocioPatterns 2013: friendship named in a survey | 329 | 406 / 406 | 0.0075 / 0.0075 | 0.0446 / 0.0446 | 0 + 195 = 195 | yes |
 | SocioPatterns 2013: contact reported in a diary | 329 | 348 / 348 | 0.0064 / 0.0064 | 0.0303 / 0.0303 | 0 + 209 = 209 | yes |
-| SocioPatterns 2013: Facebook friends (where known) | 329 | 1437 / 1437 | 0.0266 / 0.0266 | 0.1235 / 0.1235 | 0 + 173 = 173 | yes |
+| SocioPatterns 2013: Facebook friends (where known; see below) | 329 | 1437 / 1437 | 0.0266 / 0.0266 | 0.1235 / 0.1235 | 0 + 173 = 173 | yes |
 | SocioPatterns 2013: near each other (sensors) | 329 | 5818 / 5818 | 0.1078 / 0.1078 | 0.1584 / 0.1584 | 0 + 2 = 2 | yes |
 
 Everything matches: number of people, links, density (`nx.density`), each
@@ -51,14 +147,33 @@ from those degrees, and average links per kid. The known-answer group
 (`tests/fixtures/known-answer.js`) was also worked out by hand, and
 `npm test` checks Connected gets the hand-worked answers.
 
-The public-data counts also match the published paper (Mastrandrea et al.,
-2015): 327 students with sensor contacts and 5,818 contact pairs; 120
-students who filled in a diary; 156 students with Facebook data and 1,437
-Facebook links; and a friendship network of 134 students and 406 links. The
-paper says 135 students answered the friendship survey, but only 134 appear
-in the file: the student who answered without naming anyone can't be found
-from the links alone. That is exactly why Connected now records "Nobody"
-separately from skipping.
+We also checked the downloaded files against the published paper
+([Mastrandrea, Fournet & Barrat, 2015](https://doi.org/10.1371/journal.pone.0136497)):
+
+- **Sensors:** 327 students, as in the paper. The file's 188,508 records of
+  20 seconds add up to 3,770,160 seconds, exactly the paper's total contact
+  time. The 5,818 pairs are what the file gives; we didn't find that number
+  in the paper's text.
+- **Diaries:** 120 students and 502 reports, as in the paper, which only
+  kept contacts between students who returned a diary. 119 of them reported
+  someone; the 120th only appears because others named them. The paper says
+  129 pairs reported each other; the file has 154, which we can't explain.
+- **Facebook:** 4,515 known pairs, 156 students and 1,437 Facebook links, as
+  in the paper.
+- **Friendship:** the file is a little smaller than the paper's network: 134
+  students, 668 nominations and 406 links, against 135, 689 and 413 in the
+  paper. Neither the paper nor the dataset page explains the difference. 133
+  students named someone, so we can't tell from the file which of the 135
+  who answered named nobody: exactly why Connected records "Nobody"
+  separately from skipping.
+
+The Facebook numbers are only a calculation check. Only 17 students shared
+their Facebook network, and the paper says the data "can not be represented
+as a network": for most pairs we don't know whether they are Facebook
+friends. Connected, like NetworkX here, counts an unknown pair as no link, so
+its density (0.0266) is far below the share of known pairs who are friends
+(1,437 of 4,515, 0.32). `docs/public-data-notes.md` explains how each kind
+of data was collected and what it can and can't show.
 
 ### Differences that are on purpose, not errors
 
@@ -66,19 +181,27 @@ separately from skipping.
   Connected splits them in two: "no reported connections" (they answered the
   who-questions, with names or Nobody, and nobody named them) and "unknown"
   (they skipped, were away, or didn't check in). The two always add up to
-  NetworkX's count, as the table shows. This is why the friendship and diary
-  networks have 0 "no reported connections": those files only list students
-  who named someone, so a student who answered "nobody" can't be told apart
-  from one who didn't answer, and Connected won't guess.
+  NetworkX's count, as the table shows. This is why every SocioPatterns
+  network has 0 "no reported connections": the friendship and diary files
+  only show students who named someone (or were named), so a student who
+  answered "nobody" can't be told apart from one who didn't answer, and
+  everyone in the Facebook pairs is a Facebook friend of a student who
+  shared. Connected won't guess, so students with no links are unknown.
 - **Direction.** Kids' reports have a direction (Ana named Ben). Connected
   links a pair if either kid named the other, which is NetworkX's
   `to_undirected()` on the reports. It doesn't measure whether ties are
   returned (reciprocity).
 - **Everyone is kept.** Every kid marked as here is a node, even with no
-  links, so density and averages are out of the whole group.
+  links, so density and averages are out of the whole group. For the public
+  data, that's the 329 students in the metadata (the nine classes had 379
+  students; the other 50 aren't in any file).
 
 No calculation errors were found. The only changes were the skipped-versus-
 nobody rule and the labels, which were design problems rather than maths.
+On 29 November 2026 we found and fixed one labelling error in the public-data
+tool: all four SocioPatterns Gephi files said "Worked with (either kid said
+so)", with `relation` set to `worked` on every edge. Each file now names its
+own relationship (see below). The counts were not affected.
 
 ## Pictures: Gephi
 
@@ -88,8 +211,11 @@ with or talked to, worked with, talked to, or knew before), with everyone
 marked as here as a node. Kids are numbered ("Kid 1", "Kid 2", ...), never
 named. Groups with leader support also get each kid's status (connected, no
 reported connections, unknown) as a node attribute; group-only groups don't.
-`tools/public-data/` writes the same kind of file for each SocioPatterns
-relationship (`output/sociopatterns-*.gexf`).
+`tools/public-data/` writes one file per SocioPatterns relationship
+(`output/sociopatterns-*.gexf`). Each says which relationship it holds, when
+it was collected and how to cite the data, its edges have `relation` set to
+`friendship`, `diaries`, `facebook` or `proximity`, and its nodes are
+"Student 1", "Student 2", and so on.
 
 ### Checked in Gephi Lite (24 November 2026)
 
