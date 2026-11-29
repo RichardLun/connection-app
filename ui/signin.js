@@ -14,6 +14,8 @@ const MIN_PASSWORD = 8;
 
 const main = document.querySelector("main");
 const next = safeNext(getParam("next"));
+// A reset link says so after the #, which Supabase reads and clears.
+const resetting = getParam("reset") === "1" || new URLSearchParams(location.hash.slice(1)).get("type") === "recovery";
 let google = false; // whether "Continue with Google" is switched on yet
 
 onPasswordRecovery(showNewPassword);
@@ -22,7 +24,7 @@ start();
 async function start() {
   const [leader, googleOn] = await Promise.all([currentLeader().catch(() => null), googleEnabled()]);
   google = googleOn;
-  if (leader && getParam("reset") === "1") showNewPassword();
+  if (leader && resetting) showNewPassword();
   else if (leader) location.replace(next);
   else showSignIn(linkProblem());
 }

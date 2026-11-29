@@ -42,14 +42,14 @@ node tools/check-access.mjs
 
 It reads the database password from `.env.local` (or `SUPABASE_DB_PASSWORD`). While it runs (a minute at most), the lockdown's changes hold locks on the tables, so the app waits for it; run it when nobody is in the middle of a check-in.
 
-## Turning on "Continue with Google"
+## "Continue with Google"
 
-The sign-in screen shows the Google button by itself once Google is switched on.
+Switched on since 29 November 2026. The sign-in screen only shows the Google button while Google is on (it asks `/auth/v1/settings`).
 
-1. In Google Cloud Console (APIs & Services), set up the OAuth consent screen, then create an OAuth client ID of type "Web application".
-2. Add this as an authorized redirect URI: `https://ngstaicldvasddmdypdp.supabase.co/auth/v1/callback`
-3. In Supabase, open Authentication, then Sign In / Providers, then Google. Turn it on, and paste the client ID and client secret.
-4. Open the sign-in screen and try it. Google sends leaders back to the screen they were going to.
+- Google Cloud project `connected-516214`, OAuth app "Connected" (published), web client "Connected web": authorized JavaScript origin https://connection-app-alpha.vercel.app, authorized redirect URI `https://ngstaicldvasddmdypdp.supabase.co/auth/v1/callback`. The consent screen links to `ui/privacy.html`.
+- In Supabase (Authentication, then Sign In / Providers, then Google, or `PATCH /v1/projects/ngstaicldvasddmdypdp/config/auth` with `external_google_enabled`, `external_google_client_id` and `external_google_secret`): on, with that client's ID and secret, and "skip nonce check" off. The secret is never in the repo.
+- Google always comes back through Supabase's callback, and Supabase then sends the leader to the address the app asked for, if it's in the redirect list above (otherwise to the site URL, where the home page passes the sign-in on to the sign-in screen). The sign-in screen picks the session up and opens the screen the leader was going to.
+- `config.toml` lists Google as on, with `env()` for the client ID and secret, so a `supabase config push` (which we don't normally use) wouldn't switch it off.
 
 ## Leader accounts
 

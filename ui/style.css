@@ -85,6 +85,17 @@ button.plain:hover {
   font-weight: 600;
 }
 
+/* The small links at the bottom of the public screens, like Privacy. */
+footer.site {
+  text-align: center;
+  padding: 1rem;
+  font-size: 0.9rem;
+}
+
+footer.site a {
+  color: var(--muted);
+}
+
 /* The "?" that opens the welcome screen again, and the tips lightbulb.
    The lightbulb is a button, so this also undoes the usual button look. */
 header.top .help {
