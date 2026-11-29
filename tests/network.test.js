@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildNetwork } from "../core/network.js";
+import { sessionGexf } from "../core/exports.js";
 import { tinyGroup } from "./fixtures/tiny-group.js";
 
 // Ids in the tiny example: p1 Ana, p2 Ben, p3 Cara, p4 Dev, p5 Eli, p6 Fay.
@@ -92,3 +93,35 @@ test("a tick to someone who wasn't there", () => {
   assert.equal(network.degree.p6, undefined);
 }
 );
+test("knew before is about the whole group: kids who were away, and every session so far", () => {
+  const knew = (from, to) => ({ from, to, workedWith: false, talkedTo: false, knewBefore: true });
+  const group = {
+    name: "Knew before",
+    reportPrivacy: "group_only",
+    people: ["p1", "p2", "p3", "p4"].map((id) => ({ id, name: `Kid ${id}` })),
+    sessions: [
+      // Ana names Dev, who is away today. Ben says Nobody.
+      { number: 1, present: ["p1", "p2"], ticks: [knew("p1", "p4")],
+        answers: [{ personId: "p1", knewBeforeStatus: "named" }, { personId: "p2", knewBeforeStatus: "none" }] },
+      // Dev's first check-in: he names Cara. Ana isn't asked again.
+      { number: 2, present: ["p1", "p3", "p4"], ticks: [knew("p4", "p3")],
+        answers: [{ personId: "p1", knewBeforeStatus: null }, { personId: "p4", knewBeforeStatus: "named" }] },
+    ],
+  };
+
+  const first = buildNetwork(group, 1, { relation: "knew" });
+  assert.deepEqual(first.people, ["p1", "p2", "p3", "p4"]);
+  assert.deepEqual(first.links.map((link) => [link.a, link.b]), [["p1", "p4"]]);
+  assert.deepEqual(first.status, { p1: "connected", p2: "isolate", p3: "unknown", p4: "connected" });
+  const second = buildNetwork(group, 2, { relation: "knew" });
+  assert.deepEqual(second.links.map((link) => [link.a, link.b]), [["p1", "p4"], ["p3", "p4"]]);
+  assert.equal(second.status.p2, "isolate");
+  // Who worked or talked with whom is still only about the kids who were here.
+  assert.deepEqual(buildNetwork(group, 1).people, ["p1", "p2"]);
+
+  const gexf = sessionGexf(group, 1, "knew");
+  assert.equal((gexf.match(/<node /g) ?? []).length, 4);
+  assert.match(gexf, /source="n1" target="n4"/);
+  assert.match(gexf, /here or not/);
+  assert.doesNotMatch(gexf, /Kid p/);
+});

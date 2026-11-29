@@ -250,7 +250,7 @@ function startSessionForm() {
 
   function questionNote(question) {
     const parts = [question.researchTested ? `Research-tested: ${question.source}.` : "Not research-tested."];
-    if (question.firstCheckInOnly) parts.push("Asked only at a kid's first check-in.");
+    if (question.askedOnce) parts.push("Asked once per kid, at their first check-in that includes it.");
     if (question.purposeUnclear) parts.push("Purpose unclear: not interaction, belonging or learning.");
     if (question.retired) parts.push(`Older wording, kept so this group's ${word}s stay comparable.`);
     return parts.join(" ");

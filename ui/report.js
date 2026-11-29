@@ -139,7 +139,7 @@ function questionBlock(q) {
   ].filter(Boolean).join(" · ");
   const counts = [`${q.answered} answered`, `${q.skipped} skipped`];
   if (q.notRecorded) counts.push(`${q.notRecorded} older check-ins named nobody, and didn't record whether that was "Nobody" or a skip`);
-  if (q.notAsked) counts.push(`${q.notAsked} not asked (only asked at a kid's first check-in)`);
+  if (q.notAsked) counts.push(`${q.notAsked} not asked (already asked at an earlier check-in)`);
 
   return el("div", { className: "question-result" },
     el("h3", {}, q.wording ?? q.label),

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   KINDS, QUESTIONS, QUESTION_ORDER, ORIGINAL_QUESTION_IDS, RATING_IDS,
-  sessionQuestionIds, hasNetwork, choosableQuestionIds, defaultQuestionIds, questionIdsFor,
+  sessionQuestionIds, hasNetwork, choosableQuestionIds, defaultQuestionIds, questionIdsFor, checkInQuestions,
 } from "../core/questions.js";
 import {
   canSwitchPrivacy, showsIndividuals, CHECK_IN_TIMINGS, nextCheckInTiming, optionLabel,
@@ -82,4 +82,12 @@ test("timing: new sessions check in the same day, and older sessions keep their 
   assert.equal(nextCheckInTiming(group, { checkInTiming: "later_day" }), "end_of_session");
   assert.equal(nextCheckInTiming(group, undefined), "end_of_session");
   assert.equal(nextCheckInTiming(single, undefined), "right_after_activity");
+});
+
+test("knew before is asked once per kid, at their first check-in in a session that asks it", () => {
+  const session = { questions: ["worked_with", "talked_to", "knew_before"] };
+  const ids = (person) => checkInQuestions(session, person).map((q) => q.id);
+  assert.ok(ids({ knewBeforeAsked: false }).includes("knew_before"));
+  assert.ok(!ids({ knewBeforeAsked: true }).includes("knew_before"));
+  assert.deepEqual(ids({ knewBeforeAsked: true }), ["worked_with", "talked_to"]);
 });

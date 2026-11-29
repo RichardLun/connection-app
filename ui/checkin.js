@@ -9,7 +9,7 @@
 // core/questions.js, the same place the reports read them from.
 import { loadCheckIn, saveCheckIn, saveAnonymousCheckIn } from "../core/data.js";
 import { isToken } from "../core/links.js";
-import { sessionQuestions } from "../core/questions.js";
+import { checkInQuestions } from "../core/questions.js";
 import { usesNames } from "../core/settings.js";
 import { getParam, urlFor, el, svgEl } from "./app.js";
 
@@ -122,10 +122,9 @@ function showNames() {
 
 // person is null for a group without names.
 function begin(person) {
-  // Kids are only asked who they knew before at their very first check-in.
-  // When it isn't asked, the database keeps their earlier answer to it, so
-  // checking in again doesn't erase it.
-  const checkedInBefore = person !== null && person.checkedInBefore;
+  // Kids are only asked who they knew before once. When it isn't asked, the
+  // database keeps their earlier answer to it, so checking in again doesn't
+  // erase it.
 
   kid = {
     person,
@@ -136,7 +135,7 @@ function begin(person) {
     // "named", "none" (tapped Nobody), "skipped", or null if not asked.
     status: { worked_with: null, talked_to: null, knew_before: null },
     answers: { easierNextTime: new Set() },
-    steps: sessionQuestions(session).filter((q) => !(q.firstCheckInOnly && checkedInBefore)),
+    steps: checkInQuestions(session, person),
     step: 0,
   };
   showStep();
@@ -179,7 +178,7 @@ function layout(question, body, button, hint = question.hint) {
 function pickPeople(question) {
   const chosen = kid.picks[question.id];
   // Anyone in the group counts for "knew before", even kids who are away today.
-  const people = question.firstCheckInOnly
+  const people = question.askedOnce
     ? byName(names).filter((p) => p.id !== kid.person.id)
     : presentKids().filter((p) => p.id !== kid.person.id);
   if (chosen.size > 0) kid.status[question.id] = "named";

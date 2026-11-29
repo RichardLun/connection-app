@@ -74,10 +74,12 @@ export function sessionGexf(group, sessionNumber, relation = "either") {
   const session = group.sessions.find((s) => s.number === sessionNumber);
   const withStatus = showsIndividuals(group);
   const nodeId = new Map(network.people.map((id, i) => [id, `n${i + 1}`]));
+  const whoIsIn = RELATIONS[relation].wholeGroup
+    ? "Everyone in the group is a node, here or not, with the answers from every session up to this one"
+    : "Everyone marked as here is a node";
   const description =
     `${group.name}, session ${session.number}${session.date ? ` (${session.date})` : ""}. ` +
-    `Relation: ${RELATIONS[relation].label}. Undirected. Everyone marked as here is a node, ` +
-    "including kids with no links. Names are left out.";
+    `Relation: ${RELATIONS[relation].label}. Undirected. ${whoIsIn}, including kids with no links. Names are left out.`;
 
   const nodes = network.people.map((id) => {
     const attrs = withStatus
