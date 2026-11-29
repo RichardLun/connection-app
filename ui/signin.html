@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Connected</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top"><a href="groups.html">Connected</a><a class="help" href="welcome.html" aria-label="About Connected" title="About Connected">?</a></header>
+  <main>
+    <p class="muted">Loading...</p>
+  </main>
+  <dialog id="tips" class="tips" aria-labelledby="tips-title">
+    <div>
+      <h2 id="tips-title">On this page</h2>
+      <ol>
+        <li>Leaders sign in here to see their groups. Kids never need an account: they check in with the QR code or link from a session's screen.</li>
+        <li>New here? Click <strong>Create an account</strong>, then enter your email and a password of at least 8 characters. You're signed in straight away.</li>
+        <li>Forgot your password? Click <strong>Forgot your password?</strong> and we'll email you a link. Open it to choose a new password.</li>
+        <li>If you see <strong>Continue with Google</strong>, you can sign in with your Google account instead.</li>
+        <li>You only see the groups you made or were invited to. To share a group, its owner sends you an invite link from the group's page.</li>
+      </ol>
+      <form method="dialog"><button>Close</button></form>
+    </div>
+  </dialog>
+  <script type="module" src="signin.js"></script>
+  <script type="module" src="tips.js"></script>
+</body>
+</html>

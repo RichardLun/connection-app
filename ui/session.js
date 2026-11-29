@@ -5,8 +5,10 @@ import { sessionNumbers } from "../core/numbers.js";
 import { sessionQuestions, hasNetwork } from "../core/questions.js";
 import { CHECK_IN_TIMINGS, optionLabel, usesNames, asksInteractions, sessionWord } from "../core/settings.js";
 import { checkIns as countedCheckIns } from "../core/responses.js";
-import { el, getParam, urlFor, fullUrl, showError, labelFor, kindTag, ACTIVITY_TYPES } from "./app.js";
+import { el, getParam, urlFor, fullUrl, showError, copyLink, labelFor, kindTag, ACTIVITY_TYPES } from "./app.js";
+import { checkInParams } from "../core/links.js";
 import { qrCode } from "./qr.js";
+import { requireLeader } from "./auth.js";
 
 const groupId = getParam("group");
 const sessionNumber = Number(getParam("session"));
@@ -18,7 +20,7 @@ const nameList = new Intl.ListFormat("en", { type: "conjunction" });
 let group; // everything about the group, from loadGroup
 let session; // this session, from group.sessions
 
-start();
+requireLeader().then(start);
 
 async function start() {
   if (!groupId || !Number.isInteger(sessionNumber) || sessionNumber < 1) {
@@ -35,7 +37,7 @@ async function start() {
   } catch (error) {
     main.replaceChildren(
       el("h1", {}, "Couldn't load this session"),
-      el("p", {}, "The link might be wrong, or the internet might be down."),
+      el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
       el("a", { href: "groups.html" }, "← All groups"),
     );
     showError(error);
@@ -226,21 +228,12 @@ function whosHere(saved) {
   );
 }
 
+// The link carries the session's secret check-in token, so kids can check in
+// without an account, and only to this session.
 function checkInLinks() {
-  const link = fullUrl("checkin.html", { group: group.id, session: session.number });
+  const link = fullUrl("checkin.html", checkInParams(session.checkinToken));
   const linkBox = el("input", { type: "text", id: "checkin-link", readOnly: true, value: link });
   const copied = el("span", { className: "muted" });
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      copied.textContent = "Copied";
-    } catch {
-      // Some browsers block copying. Selecting it lets the leader copy by hand.
-      linkBox.select();
-      copied.textContent = "Couldn't copy. The link is selected, so copy it yourself.";
-    }
-  }
 
   return el("section", { className: "card" },
     el("h2", {}, "Check in"),
@@ -249,13 +242,13 @@ function checkInLinks() {
     el("label", { htmlFor: "checkin-link" }, "Or send them the link"),
     linkBox,
     el("div", { className: "actions" },
-      el("button", { type: "button", className: "secondary", onclick: copy }, "Copy link"),
+      el("button", { type: "button", className: "secondary", onclick: () => copyLink(link, linkBox, copied) }, "Copy link"),
       copied,
     ),
     el("p", { className: "muted" }, "For kids without a phone:"),
     el("a", {
       className: "button secondary",
-      href: urlFor("checkin.html", { group: group.id, session: session.number, shared: 1 }),
+      href: urlFor("checkin.html", checkInParams(session.checkinToken, { shared: true })),
     }, "Check in on this device"),
   );
 }

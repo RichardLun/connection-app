@@ -14,12 +14,13 @@ import {
   el, getParam, urlFor, showError, formatNumber, labelFor, kindTag, answeredWhen, downloadFile, fileName, ACTIVITY_TYPES,
 } from "./app.js";
 import { drawPicture, pictureKey } from "./picture.js";
+import { requireLeader } from "./auth.js";
 
 const groupId = getParam("group");
 const sessionNumber = Number(getParam("session"));
 const main = document.querySelector("main");
 
-start();
+requireLeader().then(start);
 
 async function start() {
   if (!groupId || !Number.isInteger(sessionNumber) || sessionNumber < 1) {
@@ -36,7 +37,7 @@ async function start() {
   } catch (error) {
     main.replaceChildren(
       el("h1", {}, "Couldn't load this report"),
-      el("p", {}, "The link might be wrong, or the internet might be down."),
+      el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
       el("a", { href: "groups.html" }, "← All groups"),
     );
     showError(error);

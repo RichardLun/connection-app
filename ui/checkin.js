@@ -2,11 +2,13 @@
 // QR code on the session screen, tap their name, and answer one question at
 // a time. Kids without a phone use the leader's device instead. Groups that
 // don't collect names skip the name step.
-// Open it as checkin.html?group=GROUP_ID&session=SESSION_NUMBER, and add
-// &shared=1 for a device that kids pass around.
+// Open it as checkin.html?t=TOKEN, with the session's check-in token from the
+// session screen, and add &shared=1 for a device that kids pass around. Kids
+// don't sign in: the token lets them check in to that one session only.
 // The questions, their wording and their answer options come from
 // core/questions.js, the same place the reports read them from.
-import { loadGroup, saveCheckIn, saveAnonymousCheckIn } from "../core/data.js";
+import { loadCheckIn, saveCheckIn, saveAnonymousCheckIn } from "../core/data.js";
+import { isToken } from "../core/links.js";
 import { sessionQuestions } from "../core/questions.js";
 import { usesNames } from "../core/settings.js";
 import { getParam, urlFor, el, svgEl } from "./app.js";
@@ -17,15 +19,15 @@ const TEXT = {
   nobodyElse: "There's nobody else to pick.",
 };
 
-const groupId = getParam("group");
-const sessionNumber = Number(getParam("session"));
+const token = getParam("t");
 // A shared device gets ready for the next kid after each one, and has a link
 // back to the leader's screens. On a kid's own phone, neither makes sense.
 const shared = getParam("shared") === "1";
 const main = document.querySelector("main");
 
-let group; // everything about the group, from loadGroup
-let session; // this session, from group.sessions
+let group; // the group's id, name and check-in mode, from loadCheckIn
+let session; // this session's number and questions
+let people; // the names to tap, with who is here and who has checked in
 let kid; // the kid checking in right now, and their answers so far
 
 start();
@@ -34,17 +36,16 @@ start();
 // has just marked as here, and anyone who has checked in since.
 async function start() {
   kid = null;
-  if (!groupId || !Number.isInteger(sessionNumber) || sessionNumber < 1) {
-    show(
-      el("p", { className: "error" },
-        "This link is missing the group or the session number. Open the check-in from the session screen."),
-    );
+  // Links from before check-in tokens have the group and session instead.
+  if (!isToken(token)) {
+    oldLink();
     return;
   }
 
   show(el("p", { className: "muted big" }, "Loading..."));
+  let found;
   try {
-    group = await loadGroup(groupId);
+    found = await loadCheckIn(token);
   } catch (error) {
     console.error(error);
     show(
@@ -54,11 +55,11 @@ async function start() {
     return;
   }
 
-  session = group.sessions.find((s) => s.number === sessionNumber);
-  if (!session) {
-    show(el("p", { className: "error" }, `${group.name} doesn't have a session ${sessionNumber}.`));
+  if (!found) {
+    oldLink();
     return;
   }
+  ({ group, session, people } = found);
   document.title = `Check in · ${group.name}`;
   if (usesNames(group)) showNames();
   else showStart();
@@ -78,7 +79,7 @@ function showStart() {
 
 function showNames() {
   const here = presentKids();
-  const done = new Set(session.answers.map((answer) => answer.personId));
+  const done = new Set(people.filter((person) => person.checkedIn).map((person) => person.id));
   const top = el("p", { className: "context" }, `${group.name} · Session ${session.number}`);
 
   if (here.length === 0) {
@@ -122,24 +123,18 @@ function showNames() {
 // person is null for a group without names.
 function begin(person) {
   // Kids are only asked who they knew before at their very first check-in.
-  // Their earlier picks for this session are kept, with how they answered,
-  // so checking in again doesn't erase them.
-  const checkedInBefore = person !== null && group.sessions.some(
-    (s) => s.answers.some((answer) => answer.personId === person.id),
-  );
-  const earlier = person && session.answers.find((answer) => answer.personId === person.id);
-  const knewBefore = person === null ? [] : session.ticks
-    .filter((tick) => tick.from === person.id && tick.knewBefore)
-    .map((tick) => tick.to);
+  // When it isn't asked, the database keeps their earlier answer to it, so
+  // checking in again doesn't erase it.
+  const checkedInBefore = person !== null && person.checkedInBefore;
 
   kid = {
     person,
     // Made here, so trying again after a failed save updates this check-in
     // instead of adding a second one.
     responseId: person === null ? crypto.randomUUID() : null,
-    picks: { worked_with: new Set(), talked_to: new Set(), knew_before: new Set(knewBefore) },
+    picks: { worked_with: new Set(), talked_to: new Set(), knew_before: new Set() },
     // "named", "none" (tapped Nobody), "skipped", or null if not asked.
-    status: { worked_with: null, talked_to: null, knew_before: earlier?.knewBeforeStatus ?? null },
+    status: { worked_with: null, talked_to: null, knew_before: null },
     answers: { easierNextTime: new Set() },
     steps: sessionQuestions(session).filter((q) => !(q.firstCheckInOnly && checkedInBefore)),
     step: 0,
@@ -185,7 +180,7 @@ function pickPeople(question) {
   const chosen = kid.picks[question.id];
   // Anyone in the group counts for "knew before", even kids who are away today.
   const people = question.firstCheckInOnly
-    ? byName(group.people).filter((p) => p.id !== kid.person.id)
+    ? byName(people).filter((p) => p.id !== kid.person.id)
     : presentKids().filter((p) => p.id !== kid.person.id);
   if (chosen.size > 0) kid.status[question.id] = "named";
 
@@ -347,7 +342,7 @@ async function save() {
   };
   try {
     if (kid.person) {
-      await saveCheckIn(session.id, {
+      await saveCheckIn(token, {
         personId: kid.person.id,
         workedWith: [...kid.picks.worked_with],
         talkedTo: [...kid.picks.talked_to],
@@ -358,7 +353,7 @@ async function save() {
         ...answers,
       });
     } else {
-      await saveAnonymousCheckIn(session.id, kid.responseId, answers);
+      await saveAnonymousCheckIn(token, kid.responseId, answers);
     }
   } catch (error) {
     // The answers are still in kid, so Try again sends them without the
@@ -404,6 +399,14 @@ function thanks() {
   );
 }
 
+// An old or mistyped link. The session screen always shows the current one.
+function oldLink() {
+  show(
+    el("h1", {}, "This check-in link doesn't work"),
+    el("p", { className: "big" }, "Ask your leader for a new check-in link."),
+  );
+}
+
 // Swaps in a new screen. Taps are ignored for a moment, so a quick double
 // tap can't answer the next question by accident.
 function show(...nodes) {
@@ -418,12 +421,12 @@ function show(...nodes) {
 function leaderLink() {
   return el("a", {
     className: "leader-link",
-    href: urlFor("session.html", { group: groupId, session: sessionNumber }),
+    href: urlFor("session.html", { group: group.id, session: session.number }),
   }, "Leader: back to the session screen");
 }
 
 function presentKids() {
-  return byName(group.people.filter((person) => session.present.includes(person.id)));
+  return byName(people.filter((person) => person.present));
 }
 
 // Sorted by name, then id, so two kids with the same name always stay in the

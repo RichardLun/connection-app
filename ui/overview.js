@@ -1,4 +1,5 @@
 import { el, showError } from "./app.js";
+import { accessToken } from "../core/data.js";
 
 const saved = new Map();
 
@@ -31,9 +32,12 @@ export function overviewCard(data) {
     button.disabled = true;
     output.replaceChildren(el("p", { className: "muted", role: "status" }, "Writing the overview..."));
     try {
+      // Only signed-in leaders can ask for an overview, so the service
+      // checks this token before writing anything.
+      const token = await accessToken();
       const response = await fetch("/api/overview", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: key,
         signal: AbortSignal.timeout(40_000),
       });
