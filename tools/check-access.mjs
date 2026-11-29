@@ -48,33 +48,35 @@ function check(label, ok, detail = "") {
   if (!ok) problems++;
 }
 
+// The lockdown locks the tables until the rollback, so every check is sent
+// as one round trip: switching to the person, the statement, and back. The
+// values are made here (ids, JSON), and quoted with escapeLiteral.
+function asText(who, sql, params) {
+  const bound = params.length === 0 ? sql
+    : sql.replace(/\$(\d+)/g, (_, i) => (params[i - 1] === null ? "null" : client.escapeLiteral(String(params[i - 1]))));
+  if (who === null) return `reset role; ${bound}; reset role;`;
+  const claims = who === "anon" ? { role: "anon" } : { sub: who, role: "authenticated" };
+  return `set local role ${who === "anon" ? "anon" : "authenticated"}; `
+    + `select set_config('request.jwt.claims', ${client.escapeLiteral(JSON.stringify(claims))}, true); ${bound}; reset role;`;
+}
+
 // Runs one statement as someone: "anon", a user id (signed in), or null for
-// the database owner (which skips the access rules, for setting up).
+// the database owner (which skips the access rules, for setting up), and
+// gives its rows.
 async function as(who, sql, params = []) {
-  if (who === null) await client.query("reset role");
-  else {
-    await client.query(`set local role ${who === "anon" ? "anon" : "authenticated"}`);
-    const claims = who === "anon" ? { role: "anon" } : { sub: who, role: "authenticated" };
-    await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
-  }
-  // After an error the transaction can't run anything until fails() rolls
-  // back to its savepoint, which also undoes the role.
-  const { rows } = await client.query(sql, params);
-  await client.query("reset role");
-  return rows;
+  const results = [await client.query(asText(who, sql, params))].flat();
+  return results[results.length - 2].rows;
 }
 
 // The same, for a statement that should fail. Gives the error message, or
-// null if it worked. A savepoint keeps the transaction usable afterwards.
+// null if it worked. A savepoint keeps the transaction usable afterwards,
+// and rolling back to it also undoes the switch to the person.
 async function fails(who, sql, params = []) {
-  await client.query("savepoint attempt");
   try {
-    await as(who, sql, params);
-    await client.query("release savepoint attempt");
+    await client.query(`savepoint attempt; ${asText(who, sql, params)} release savepoint attempt;`);
     return null;
   } catch (error) {
-    await client.query("rollback to savepoint attempt");
-    await client.query("reset role");
+    await client.query("rollback to savepoint attempt; reset role;");
     return error.message;
   }
 }
@@ -84,6 +86,12 @@ const TABLES = ["groups", "people", "sessions", "attendance", "answers", "ticks"
 await client.connect();
 try {
   await client.query("begin");
+
+  // Made-up leaders A, B and C. Added before the lockdown, which locks the
+  // tables until the end.
+  const [A, B, C] = [randomUUID(), randomUUID(), randomUUID()];
+  await as(null, "insert into auth.users (id, email, aud, role) values ($1, $2, 'authenticated', 'authenticated'), ($3, $4, 'authenticated', 'authenticated'), ($5, $6, 'authenticated', 'authenticated')",
+    [A, `check-access-a-${A}@example.invalid`, B, `check-access-b-${B}@example.invalid`, C, `check-access-c-${C}@example.invalid`]);
 
   const open = (await client.query("select count(*)::int as n from pg_policies where schemaname = 'public' and policyname = 'Open for now'")).rows[0].n;
   if (open > 0) {
@@ -95,11 +103,7 @@ try {
     console.log("(the lockdown migration is already applied)");
   }
 
-  // Made-up leaders A, B and C, and A's groups.
-  const [A, B, C] = [randomUUID(), randomUUID(), randomUUID()];
-  for (const [id, name] of [[A, "a"], [B, "b"], [C, "c"]]) {
-    await as(null, "insert into auth.users (id, email, aud, role) values ($1, $2, 'authenticated', 'authenticated')", [id, `check-access-${name}-${id}@example.invalid`]);
-  }
+  // A's groups, made under the new rules.
   const [group] = await as(A, "insert into public.groups (name, report_privacy) values ('Check access (rolled back)', 'leader_support') returning id, created_by");
   check("a signed-in leader can add a group and get it back", group?.created_by === A);
   const [owner] = await as(null, "select role from public.group_members where group_id = $1 and user_id = $2", [group.id, A]);
@@ -110,7 +114,7 @@ try {
   await as(A, "insert into public.attendance (session_id, person_id) values ($1, $2), ($1, $3)", [session.id, ana, ben]);
   check("a leader can add kids, a session and who's here", kids.length === 2 && Boolean(session.checkin_token));
   const [survey] = await as(A, "insert into public.groups (name, check_in_mode) values ('Check access survey', 'names_survey') returning id");
-  const [surveyKid] = await as(A, "insert into public.people (group_id, name) values ($1, 'Cy') returning id", [survey.id]);
+  const [{ id: surveyKid }] = await as(A, "insert into public.people (group_id, name) values ($1, 'Cy') returning id", [survey.id]);
   const [surveySession] = await as(A, "insert into public.sessions (group_id, number) values ($1, 1) returning id, checkin_token", [survey.id]);
   const [anonGroup] = await as(A, "insert into public.groups (name, check_in_mode, report_privacy) values ('Check access no names', 'anonymous_survey', 'group_only') returning id");
   const [anonSession] = await as(A, "insert into public.sessions (group_id, number) values ($1, 1) returning id, checkin_token", [anonGroup.id]);
