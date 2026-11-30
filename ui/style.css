@@ -1268,9 +1268,161 @@ ol.steps li { margin-bottom: var(--s2); }
 
 /* == screen: groups == */
 
+body.screen-groups .page-head .meta { margin: var(--s1) 0 0; }
+
+/* The cards, and the new group form next to them while it's open. */
+body.screen-groups .groups-page { display: grid; gap: var(--s5); align-items: start; }
+body.screen-groups .groups-page > .card { margin: 0; }
+
+body.screen-groups .group-cards {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body.screen-groups .group-cards .card { height: 100%; margin: 0; }
+body.screen-groups .group-cards h2 { margin: 0 0 var(--s1); font-size: var(--fs-lg); }
+body.screen-groups .group-cards p { margin: 0; font-size: var(--fs-sm); }
+body.screen-groups .group-cards .chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+body.screen-groups .chip { white-space: normal; }
+
+body.screen-groups .new-group .card-head { justify-content: space-between; flex-wrap: nowrap; }
+body.screen-groups .new-group > label:first-of-type { margin-top: 0; }
+body.screen-groups .new-group h3 { margin: var(--s5) 0 var(--s2); font-size: var(--fs-md); }
+body.screen-groups .field-row { display: grid; gap: 0 var(--s4); }
+
+@media (min-width: 36rem) {
+  body.screen-groups .field-row { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 60rem) {
+  body.screen-groups .groups-page.adding { grid-template-columns: minmax(0, 1fr) 24rem; }
+  body.screen-groups .groups-page.adding > .new-group { grid-column: 2; grid-row: 1; }
+  body.screen-groups .groups-page.adding > :not(.new-group) { grid-column: 1; grid-row: 1; }
+}
+
 /* == end == */
 
 /* == screen: group == */
+
+/* "‹ All groups" above the title. */
+body.screen-group .crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+body.screen-group .crumb::before { content: "‹"; font-size: 1.35rem; line-height: 1; }
+body.screen-group .crumb:hover { color: var(--primary-dark); text-decoration: underline; }
+
+body.screen-group .page-head .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s2) 0 0; }
+body.screen-group .chip { white-space: normal; }
+body.screen-group .stack > .card { margin: 0; }
+body.screen-group .stack > .card + .card { margin-top: var(--s5); }
+body.screen-group .card-head .count { color: var(--muted); font-weight: 650; }
+
+/* The round badge with a kid's or leader's first letter. */
+body.screen-group main .avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: var(--fs-xs);
+  font-weight: 750;
+}
+
+/* Sessions: number tile, name and date, then how many checked in. */
+body.screen-group .sessions ul.list > li > a { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+body.screen-group .sessions ul.list > li > a:hover { text-decoration: none; }
+body.screen-group .sessions ul.list > li > a:hover strong { color: var(--primary-dark); text-decoration: underline; }
+
+body.screen-group .tile,
+body.screen-group .plus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 750;
+}
+
+body.screen-group .plus { font-size: 1.35rem; }
+body.screen-group .what { display: flex; flex: 1; flex-direction: column; min-width: 9rem; }
+body.screen-group .what .muted { font-size: var(--fs-sm); font-weight: 500; }
+
+/* The start card: the short fields, then the folded parts. */
+body.screen-group .start .card-head { flex-wrap: nowrap; align-items: flex-start; }
+body.screen-group .start .card-head p { margin: 2px 0 0; }
+body.screen-group .start > label:first-of-type,
+body.screen-group .field-row label { margin-top: 0; }
+body.screen-group .field-row { display: grid; gap: var(--s4); }
+body.screen-group .start > details.disclose:first-of-type { margin-top: var(--s4); }
+body.screen-group .start details .body > label:first-child { margin-top: 0; }
+body.screen-group .start summary { flex-wrap: wrap; column-gap: var(--s2); padding-top: var(--s2); padding-bottom: var(--s2); }
+
+@media (min-width: 36rem) {
+  body.screen-group .field-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* Kids: add box on top, then each kid as a chip (name to edit, × to remove). */
+body.screen-group .add-kid label { margin-top: 0; }
+body.screen-group .input-group { display: flex; gap: var(--s2); }
+body.screen-group .input-group input { flex: 1; min-width: 0; }
+body.screen-group ul.list.kids { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+
+body.screen-group ul.list.kids > li {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+}
+
+body.screen-group ul.list.kids > li.editing { flex-basis: 100%; padding: var(--s3); border-radius: var(--radius-sm); }
+body.screen-group ul.list.kids > li.editing form { width: 100%; }
+
+body.screen-group .kid-name,
+body.screen-group .remove {
+  min-height: 2.5rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.screen-group .kid-name { display: inline-flex; align-items: center; gap: var(--s2); padding: 0 var(--s3) 0 6px; color: var(--ink); }
+body.screen-group .kid-name:hover { background: var(--primary-soft); color: var(--primary-dark); }
+body.screen-group .remove { width: 2.5rem; padding: 0; color: var(--muted); font-size: 1.15rem; }
+body.screen-group .remove:hover { background: var(--danger-bg); color: var(--danger); }
+body.screen-group .kid-name + .remove { margin-left: -6px; }
+
+@media (pointer: coarse) {
+  body.screen-group .kid-name, body.screen-group .remove { min-height: var(--tap); }
+  body.screen-group .remove { width: var(--tap); }
+}
+
+/* Leaders: badge, email (and "You"), role chip, Remove for the owner. */
+body.screen-group .leaders .person { display: flex; align-items: center; gap: var(--s2); }
+body.screen-group .leaders .person > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+body.screen-group .leaders .email { overflow-wrap: anywhere; font-size: var(--fs-sm); font-weight: 600; }
+body.screen-group .leaders .avatar { width: 2rem; height: 2rem; }
+body.screen-group .settings .kv { font-size: var(--fs-sm); }
+body.screen-group .settings .kv .field-hint { margin: 2px 0 0; }
 
 /* == end == */
 

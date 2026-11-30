@@ -1,4 +1,4 @@
-// The groups screen: every group, and a form to add a new one.
+// The groups screen: every group as a card, and a form to add a new one.
 import { listGroups, createGroup } from "../core/data.js";
 import { el, showError, urlFor, labelFor, PROGRAM_TYPES } from "./app.js";
 import { GROUP_TYPES, CHECK_IN_MODES, REPORT_PRIVACY, optionLabel } from "../core/settings.js";
@@ -9,40 +9,75 @@ const main = document.querySelector("main");
 requireLeader().then(start);
 
 async function start() {
-  main.replaceChildren(el("h1", {}, "Groups"), el("p", { className: "muted loading" }, "Loading..."));
+  main.replaceChildren(el("h1", {}, "Your groups"), el("p", { className: "muted loading" }, "Loading..."));
   let groups;
   try {
     groups = await listGroups();
   } catch (error) {
-    main.replaceChildren(el("h1", {}, "Groups"));
+    main.replaceChildren(el("h1", {}, "Your groups"));
     showError(error);
     return;
   }
 
-  main.replaceChildren(
-    el("h1", {}, "Groups"),
+  // The form stays folded away until the leader asks for it, so the groups
+  // come first. On a computer it opens as a panel next to the cards.
+  const page = el("div", { className: "groups-page" });
+  const newGroup = el("button", { type: "button", "aria-expanded": "false", onclick: () => showForm(true) }, "New group");
+  const form = addGroupForm(() => showForm(false));
+  form.hidden = true;
+
+  function showForm(open) {
+    form.hidden = !open;
+    page.classList.toggle("adding", open);
+    newGroup.setAttribute("aria-expanded", String(open));
+    if (open) form.querySelector("#name").focus();
+    else newGroup.focus();
+  }
+
+  fill(page,
+    form,
     groups.length === 0
-      ? el("p", { className: "muted" }, "No groups yet. Add your first one below, or ask a group's owner to invite you to theirs.")
-      : el("ul", { className: "list" }, groups.map(groupRow)),
-    addGroupForm(),
+      ? el("div", { className: "card empty" },
+        el("h2", {}, "Create your first group"),
+        el("p", {}, "No groups yet. Create your first one, or ask a group's owner to invite you to theirs."),
+        el("div", { className: "actions" },
+          el("button", { type: "button", onclick: () => showForm(true) }, "Create your first group")))
+      : el("ul", { className: "group-cards" }, groups.map(groupCard)),
+  );
+
+  main.replaceChildren(
+    el("div", { className: "page-head" },
+      el("div", {},
+        el("h1", {}, "Your groups"),
+        groups.length > 0
+          ? el("p", { className: "muted meta" }, `${groups.length === 1 ? "1 group" : `${groups.length} groups`} · newest first`)
+          : null),
+      el("div", { className: "actions" }, newGroup)),
+    page,
   );
 }
 
-function groupRow(group) {
+function groupCard(group) {
   // Left out when empty, so a group without them has no stray "·".
   const details = [
     group.age_range,
     labelFor(PROGRAM_TYPES, group.program_type),
     group.group_type === "single_activity" ? "Single activity" : null,
-    optionLabel(CHECK_IN_MODES, group.check_in_mode),
   ].filter(Boolean).join(" · ");
+  const support = group.report_privacy === "leader_support";
   return el("li", {},
-    el("a", { href: urlFor("group.html", { group: group.id }) }, group.name),
-    details ? el("div", { className: "muted" }, details) : null,
+    el("a", { className: "card card-link", href: urlFor("group.html", { group: group.id }) },
+      el("h2", {}, group.name),
+      details ? el("p", { className: "muted" }, details) : null,
+      el("p", { className: "chips" },
+        el("span", { className: "chip outline" }, optionLabel(CHECK_IN_MODES, group.check_in_mode)),
+        el("span", { className: support ? "chip info" : "chip" }, support ? "Leader support" : "Group-only"),
+      ),
+    ),
   );
 }
 
-function addGroupForm() {
+function addGroupForm(close) {
   const name = el("input", { type: "text", id: "name", required: true });
   const ageRange = el("input", { type: "text", id: "age-range", "aria-describedby": "age-range-hint" });
   const programType = el("select", { id: "program-type" },
@@ -56,12 +91,12 @@ function addGroupForm() {
   // groups are always group-only and the choice is hidden.
   const privacyBox = el("div", {},
     el("h3", {}, "Reports"),
-    el("p", { className: "muted field-hint" },
-      "Decide this before kids check in, and tell them what you chose. You can switch to group-only later, but not back."),
     privacy.box,
+    el("p", { className: "alert info" },
+      "Decide this before kids check in, and tell them what you chose. You can switch to group-only later, but not back."),
   );
   mode.box.onchange = () => { privacyBox.hidden = mode.value() !== "names_and_interactions"; };
-  const save = el("button", { type: "submit" }, "Save");
+  const save = el("button", { type: "submit", className: "block" }, "Create group");
 
   async function onSubmit(event) {
     // Without this, the browser would reload the page instead of saving.
@@ -94,15 +129,22 @@ function addGroupForm() {
     }
   }
 
-  return el("form", { className: "card", onsubmit: onSubmit },
-    el("h2", {}, "Add a group"),
-    el("label", { htmlFor: "name" }, "Name"),
+  return el("form", { className: "card new-group", onsubmit: onSubmit },
+    el("div", { className: "card-head" },
+      el("h2", {}, "New group"),
+      el("button", { type: "button", className: "quiet sm close", "aria-label": "Close the new group form", onclick: close }, "✕"),
+    ),
+    el("label", { htmlFor: "name" }, "Group name"),
     name,
-    el("label", { htmlFor: "age-range" }, "Age range"),
-    el("p", { className: "muted field-hint", id: "age-range-hint" }, "Optional. For example, 11-13."),
-    ageRange,
-    el("label", { htmlFor: "program-type" }, "Program type"),
-    programType,
+    el("div", { className: "field-row" },
+      el("div", {},
+        el("label", { htmlFor: "age-range" }, "Age range ", el("span", { className: "optional" }, "optional")),
+        el("p", { className: "muted field-hint", id: "age-range-hint" }, "For example, 11-13."),
+        ageRange),
+      el("div", {},
+        el("label", { htmlFor: "program-type" }, "Program type"),
+        programType),
+    ),
     el("h3", {}, "How will you use Connected?"),
     groupType.box,
     el("h3", {}, "What can kids be asked?"),
@@ -121,4 +163,10 @@ function choiceList(name, options, selected) {
     )),
   );
   return { box, value: () => box.querySelector("input:checked").value };
+}
+
+// Like replaceChildren, but skips null. The browser's own replaceChildren
+// would show a null as the word "null".
+function fill(box, ...parts) {
+  box.replaceChildren(...parts.filter(Boolean));
 }
