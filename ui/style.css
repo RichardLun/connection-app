@@ -1497,4 +1497,92 @@ body.screen-privacy .doc li + li { margin-top: var(--s2); }
 
 /* == screen: compare == */
 
+/* The way back, the title, and each section's heading with its kind badge,
+   the same look as the results screen. */
+body.screen-compare .crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+body.screen-compare .crumb:hover { color: var(--primary-dark); }
+body.screen-compare .crumb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.screen-compare .page-head { margin: var(--s1) 0 var(--s4); }
+body.screen-compare .section-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s6) 0 var(--s3); }
+body.screen-compare .section-title h2 { margin: 0; }
+body.screen-compare .section-title p { flex-basis: 100%; margin: 0; color: var(--muted); }
+
+/* [Session 1 ▾] → [Session 2 ▾] as one bar. On a phone the dropdowns go
+   one above the other, so the dates aren't cut off. */
+body.screen-compare .compare-bar {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+
+body.screen-compare .compare-bar .pick { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+body.screen-compare .compare-bar label { flex: none; width: 3.25rem; margin: 0; }
+body.screen-compare .compare-bar select { flex: 1; min-width: 0; }
+body.screen-compare .compare-bar .arrow { display: none; }
+
+@media (min-width: 40rem) {
+  body.screen-compare .compare-bar { display: flex; align-items: center; gap: var(--s4); }
+  body.screen-compare .compare-bar .pick { flex: 1; }
+  body.screen-compare .compare-bar label { width: auto; }
+  body.screen-compare .compare-bar .arrow { display: block; color: var(--muted); font-size: var(--fs-xl); font-weight: 700; }
+}
+
+/* "Before you compare": one calm box with a short list. */
+body.screen-compare .before-compare p { margin: 0; }
+body.screen-compare .before-compare ul { margin: var(--s1) 0 0; padding-left: 1.1rem; font-weight: 400; color: var(--ink-2); }
+body.screen-compare .before-compare li + li { margin-top: var(--s1); }
+
+body.screen-compare .card > h2:first-child { margin-top: 0; }
+body.screen-compare .stat .label .swatch { margin-right: 6px; vertical-align: -1px; }
+
+/* The two pictures: one above the other, side by side from 60rem wide. */
+body.screen-compare .picture-pair { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+body.screen-compare .picture-pair figure { margin: 0; min-width: 0; }
+body.screen-compare .picture-pair figcaption { margin-bottom: var(--s2); text-align: center; font-weight: 650; color: var(--ink-2); }
+
+@media (min-width: 60rem) {
+  body.screen-compare .picture-pair { grid-template-columns: 1fr 1fr; }
+}
+
+/* How kids felt: the switch, then one row per question. */
+body.screen-compare .view-note { margin: var(--s2) 0 0; }
+body.screen-compare .rating-rows { margin: var(--s3) 0 0; padding: 0; list-style: none; }
+
+body.screen-compare .rating-row {
+  display: grid;
+  gap: var(--s2) var(--s4);
+  padding: var(--s4) 0;
+  border-top: 1px solid var(--line);
+}
+
+body.screen-compare .rating-row:last-child { padding-bottom: 0; }
+body.screen-compare .rating-name h3 { margin: 6px 0 2px; font-size: var(--fs-md); }
+body.screen-compare .rating-values { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+body.screen-compare .rating-value { display: flex; flex-direction: column; min-width: 4.5rem; }
+body.screen-compare .rating-value strong { font-size: var(--fs-xl); line-height: 1.2; }
+body.screen-compare .rating-values .arrow { color: var(--muted); font-size: var(--fs-lg); }
+body.screen-compare .rating-values .chip { font-size: var(--fs-sm); }
+body.screen-compare .rating-count { flex-basis: 100%; margin: 0; }
+body.screen-compare .rating-gap { margin: 0; }
+
+@media (min-width: 40rem) {
+  body.screen-compare .rating-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  body.screen-compare .rating-values { justify-content: flex-end; }
+  body.screen-compare .rating-count { text-align: right; }
+}
+
 /* == end == */
