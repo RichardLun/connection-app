@@ -7,160 +7,369 @@
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <style>
-    /* Kids use this screen on a shared phone or tablet, so everything is big
-       and easy to tap. There's no header, so kids can't wander off into the
-       leader's screens. */
+    /* Kids check in on their own phones, or on a phone or tablet that gets
+       passed around, so everything is big and easy to tap. There's no
+       leader header, so kids can't wander off into the leader's screens.
+       The colours and sizes come from style.css. */
+    html {
+      /* Leaves room for the bars at the top and bottom when the keyboard
+         moves to a button underneath them. */
+      scroll-padding: 5rem 0 6.5rem;
+    }
+
     body {
-      background: white;
+      --opt-line: #c9ced8;
+      background: var(--surface);
     }
 
+    /* The page fills the screen, so the Back and Next bar sits at the
+       bottom even when a question is short. */
     main {
-      max-width: 60rem;
-      padding-top: 2rem;
+      display: flex;
+      flex-direction: column;
+      max-width: none;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 0;
     }
 
-    h1 {
-      font-size: 2rem;
+    /* Along the top: the group or the kid's name, which question this is,
+       and one segment per question. */
+    .kid-top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 14px 20px 12px;
+      background: rgb(255 255 255 / 0.96);
+      border-bottom: 1px solid var(--line);
     }
 
-    .context {
+    .kid-top .context,
+    .segments {
+      max-width: 40rem;
+      margin: 0 auto;
+    }
+
+    .kid-top .context {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--s3);
+      font-size: var(--fs-sm);
+      font-weight: 650;
       color: var(--muted);
-      font-weight: 600;
-      margin: 0 0 0.5rem;
+    }
+
+    .kid-top .context span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .kid-top .context span:last-child { flex: none; }
+
+    .segments {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .segments span { height: 6px; border-radius: var(--pill); background: var(--context-bg); }
+    .segments .done { background: var(--primary); }
+    .segments .now { background: linear-gradient(90deg, var(--primary) 50%, var(--primary-soft-2) 50%); }
+
+    .kid-main {
+      flex: 1;
+      width: 100%;
+      max-width: 40rem;
+      margin: 0 auto;
+      padding: 22px 20px 28px;
+    }
+
+    .kid-main h1 {
+      font-size: var(--fs-kid);
+      font-weight: 780;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+
+    /* The heading gets the focus on each new screen, so screen readers read
+       the question first. It isn't a button, so it doesn't need a ring. */
+    .kid-main h1:focus { outline: none; }
+
+    .hint,
+    .big {
+      font-size: var(--fs-lg);
     }
 
     .hint {
       color: var(--muted);
-      font-size: 1.1rem;
-      margin-top: -0.5rem;
+      margin: 0 0 20px;
     }
 
-    .big {
-      font-size: 1.3rem;
-    }
-
-    .choices {
+    .kid-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-      gap: 0.75rem;
-      margin: 1.5rem 0;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+      gap: 10px;
     }
 
-    .options {
+    .kid-list {
       display: grid;
-      gap: 0.75rem;
-      max-width: 32rem;
-      margin: 1.5rem 0;
+      gap: 8px;
     }
 
-    .circle-options {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-      gap: 0.75rem;
-      margin: 1.5rem 0;
+    .kid-list + .kid-grid { margin-top: 10px; }
+
+    /* One answer or name. The hover rules are repeated so a tapped button on
+       a tablet keeps showing whether it's picked, instead of the shared
+       hover colour. */
+    button.opt,
+    button.opt:hover {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 60px;
+      padding: 12px 16px;
+      font-size: 1.15rem;
+      font-weight: 650;
+      text-align: left;
+      color: var(--ink);
+      background: var(--surface);
+      border: 2px solid var(--opt-line);
+      border-radius: 14px;
+      box-shadow: none;
+      overflow-wrap: anywhere;
     }
 
-    /* The hover rules are repeated so a tapped button on a tablet keeps
-       showing whether it's picked, instead of the shared hover color. */
-    button.choice,
-    button.choice:hover {
-      min-height: 4rem;
-      padding: 0.75rem;
-      font-size: 1.2rem;
-      font-weight: 600;
-      border: 2px solid var(--line);
-      border-radius: var(--radius);
-      background: white;
-      color: var(--text);
-    }
-
-    button.choice[aria-pressed="true"],
-    button.choice[aria-pressed="true"]:hover {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: white;
-    }
-
-    button.choice[aria-pressed="true"]::before {
-      content: "✓ ";
-    }
+    button.opt:active { transform: scale(0.98); }
+    button.opt.center { justify-content: center; text-align: center; gap: 8px; }
 
     /* Nobody is an answer of its own, so it looks a little different from a name. */
-    button.choice.nobody {
+    button.opt.nobody,
+    button.opt.nobody:hover {
       border-style: dashed;
+      background: var(--surface-2);
+      color: var(--ink-2);
     }
 
-    .options textarea {
-      font-size: 1.2rem;
-    }
-
-    button.choice.done,
-    button.choice.done:hover {
-      background: var(--background);
+    button.opt.done,
+    button.opt.done:hover {
+      background: var(--surface-2);
+      border-color: var(--line);
       color: var(--muted);
     }
 
-    @media (hover: hover) {
-      button.choice:hover {
-        border-color: var(--primary);
-      }
+    button.opt[aria-pressed="true"],
+    button.opt[aria-pressed="true"]:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      border-style: solid;
+      color: #fff;
     }
 
-    button.choice svg {
-      display: block;
-      width: 100%;
-      max-width: 7rem;
-      margin: 0 auto 0.25rem;
+    @media (hover: hover) {
+      button.opt:not([aria-pressed="true"]):hover { border-color: var(--primary); }
     }
+
+    /* The ring on the right fills in with a check when a name is picked. */
+    .tick {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 24px;
+      height: 24px;
+      margin-left: auto;
+      border: 2px solid var(--opt-line);
+      border-radius: 50%;
+      color: transparent;
+      font-size: 0.875rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .center .tick { margin-left: 0; }
+    [aria-pressed="true"] .tick { background: #fff; border-color: #fff; color: var(--primary); }
+    .done .tick { background: var(--success-bg); border-color: var(--success-line); color: var(--success); }
+
+    .num-badge {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--context-bg);
+      color: var(--ink-2);
+      font-size: var(--fs-md);
+      font-weight: 750;
+    }
+
+    [aria-pressed="true"] .num-badge { background: rgb(255 255 255 / 0.22); color: #fff; }
+
+    /* Ratings: all seven fit on a phone screen. */
+    .kid-list.compact { gap: 7px; }
+    .kid-list.compact button.opt { min-height: 52px; padding: 6px 14px; font-size: 1.05rem; }
+
+    /* Closeness pictures: one per row, the number on the right. */
+    .kid-list.pictures button.opt { padding: 8px 16px; }
+    .kid-list.pictures svg { flex: none; width: 120px; height: 60px; }
+    .kid-list.pictures .num-badge { margin-left: auto; }
 
     .me {
-      fill: rgba(37, 99, 235, 0.5);
+      fill: rgb(37 99 235 / 0.5);
       stroke: #1d4ed8;
       stroke-width: 1.5;
     }
 
     .us {
-      fill: rgba(249, 115, 22, 0.45);
+      fill: rgb(249 115 22 / 0.45);
       stroke: #c2410c;
       stroke-width: 1.5;
     }
 
-    .nav {
+    [aria-pressed="true"] .me { fill: rgb(255 255 255 / 0.5); stroke: #fff; }
+
+    .legend {
       display: flex;
       flex-wrap: wrap;
+      gap: 6px 18px;
+      margin: -8px 0 16px;
+      font-size: var(--fs-sm);
+      font-weight: 650;
+      color: var(--muted);
+    }
+
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      margin-right: 6px;
+      border-radius: 50%;
+      vertical-align: -1px;
+    }
+
+    .legend .me-key::before { background: rgb(37 99 235 / 0.5); border: 1.5px solid #1d4ed8; }
+    .legend .us-key::before { background: rgb(249 115 22 / 0.45); border: 1.5px solid #c2410c; }
+
+    .kid-main textarea { font-size: 1.2rem; }
+
+    /* Names screen: who has already checked in comes after a divider. */
+    .kid-divider {
+      display: flex;
       align-items: center;
-      gap: 0.75rem;
-      margin-top: 2rem;
+      gap: 10px;
+      margin: 22px 0 12px;
+      font-size: var(--fs-sm);
+      font-weight: 650;
+      letter-spacing: 0;
+      color: var(--muted);
     }
 
-    .nav button {
-      min-height: 3.25rem;
-      padding: 0 2rem;
-      font-size: 1.15rem;
+    .kid-divider::before,
+    .kid-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line);
     }
 
-    button.plain,
-    button.plain:hover {
-      background: none;
-      border: none;
-      color: var(--primary);
-      text-decoration: underline;
-      font-size: 1.05rem;
-      padding: 0.5rem 0;
+    /* Back and Next (or Skip), stuck to the bottom of the screen. */
+    .kid-bar {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+      padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
+      background: rgb(255 255 255 / 0.96);
+      border-top: 1px solid var(--line);
+    }
+
+    .kid-bar > div {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      max-width: 40rem;
+      margin: 0 auto;
+    }
+
+    .kid-bar button { min-height: 54px; font-size: 1.1rem; }
+
+    .kid-bar button.quiet {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 1.2rem 0 0.8rem;
+    }
+
+    .kid-bar svg { width: 20px; height: 20px; }
+    .kid-bar .count { font-weight: 600; }
+
+    .start { width: 100%; max-width: 20rem; margin-top: var(--s4); }
+
+    /* Thanks: a big check, and on a shared device a bar that runs down
+       until the screen goes back to the start by itself. */
+    .thanks { text-align: center; padding-top: 12vh; }
+    .thanks p { color: var(--muted); }
+    .thanks .actions { justify-content: center; }
+
+    .big-check {
+      display: grid;
+      place-items: center;
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .big-check svg { width: 56px; height: 56px; }
+
+    .countdown {
+      max-width: 16rem;
+      height: 6px;
+      margin: 28px auto 8px;
+      overflow: hidden;
+      border-radius: var(--pill);
+      background: var(--context-bg);
+    }
+
+    .countdown span {
+      display: block;
+      height: 100%;
+      background: var(--primary);
+      transform-origin: left;
+      animation: countdown linear forwards;
+    }
+
+    @keyframes countdown {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .countdown { display: none; }
     }
 
     .leader-link {
-      display: block;
-      width: fit-content;
-      margin-top: 3rem;
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--tap);
+      margin-top: 2.5rem;
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: var(--fs-sm);
+    }
+
+    /* The narrowest phones (320px): a little less padding, so two names fit
+       side by side. */
+    @media (max-width: 23rem) {
+      .kid-top, .kid-bar { padding-left: 16px; padding-right: 16px; }
+      .kid-main { padding: 18px 16px 24px; }
+      button.opt, button.opt:hover { gap: 8px; padding: 10px 12px; font-size: 1.05rem; }
+      .kid-bar button.quiet { padding: 0 0.9rem 0 0.5rem; }
     }
   </style>
 </head>
 <body>
   <main>
-    <p class="muted">Loading...</p>
+    <div class="kid-main"><p class="loading big">Loading...</p></div>
   </main>
   <script type="module" src="checkin.js"></script>
 </body>

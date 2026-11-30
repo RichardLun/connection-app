@@ -14,7 +14,7 @@ import { usesNames } from "../core/settings.js";
 import { getParam, urlFor, el, svgEl } from "./app.js";
 
 const TEXT = {
-  pickHint: "Tap everyone who fits. If it was nobody, tap Nobody. You can also skip the question.",
+  pickHint: "Tap everyone who fits. If it was nobody, tap Nobody.",
   nobody: "Nobody",
   nobodyElse: "There's nobody else to pick.",
 };
@@ -24,6 +24,8 @@ const token = getParam("t");
 // back to the leader's screens. On a kid's own phone, neither makes sense.
 const shared = getParam("shared") === "1";
 const main = document.querySelector("main");
+// How long a shared device shows the thanks before going back to the start.
+const NEXT_KID_DELAY = 8000;
 
 let group; // the group's id, name and check-in mode, from loadCheckIn
 let session; // this session's number and questions
@@ -42,16 +44,16 @@ async function start() {
     return;
   }
 
-  show(el("p", { className: "muted big" }, "Loading..."));
+  show(content(el("p", { className: "loading big" }, "Loading...")));
   let found;
   try {
     found = await loadCheckIn(token);
   } catch (error) {
     console.error(error);
-    show(
+    show(content(
       el("p", { className: "error" }, `Couldn't load the check-in. Check the internet connection. (${error.message})`),
-      el("div", { className: "nav" }, el("button", { onclick: start }, "Try again")),
-    );
+      el("div", { className: "actions" }, el("button", { onclick: start }, "Try again")),
+    ));
     return;
   }
 
@@ -69,27 +71,31 @@ async function start() {
 // has already checked in.
 function showStart() {
   show(
-    el("p", { className: "context" }, `${group.name} · ${session.number > 1 ? `Session ${session.number}` : "Check-in"}`),
-    el("h1", {}, "Check in"),
-    el("p", { className: "big" }, "A few quick questions. Your name isn't asked, and you can skip any question."),
-    el("div", { className: "nav" }, el("button", { onclick: () => begin(null) }, "Start")),
-    shared ? leaderLink() : null,
+    topBar(group.name, session.number > 1 ? `Session ${session.number}` : "Check-in"),
+    content(
+      el("h1", {}, "Check in"),
+      el("p", { className: "hint" }, "A few quick questions. Your name isn't asked, and you can skip any question."),
+      el("button", { className: "lg start", onclick: () => begin(null) }, "Start"),
+      shared ? leaderLink() : null,
+    ),
   );
 }
 
+// Kids who haven't checked in yet come first. Kids who have come after a
+// divider, dimmed with a check; tapping one still asks before replacing
+// their answers.
 function showNames() {
   const here = presentKids();
   const done = new Set(names.filter((person) => person.checkedIn).map((person) => person.id));
-  const top = el("p", { className: "context" }, `${group.name} · Session ${session.number}`);
+  const top = topBar(group.name, `Session ${session.number}`);
 
   if (here.length === 0) {
-    show(
-      top,
+    show(top, content(
       el("h1", {}, "Nobody is marked as here yet"),
       el("p", { className: "big" }, "Ask your leader to mark who's here."),
-      el("div", { className: "nav" }, el("button", { className: "secondary", onclick: start }, "Check again")),
+      el("div", { className: "actions" }, el("button", { className: "secondary", onclick: start }, "Check again")),
       shared ? leaderLink() : null,
-    );
+    ));
     return;
   }
 
@@ -97,27 +103,33 @@ function showNames() {
     el("p", { className: "big" }, "Ask your leader to mark you as here, then tap Check again."),
     el("button", { className: "secondary", onclick: start }, "Check again"),
   );
+  const waiting = here.filter((person) => !done.has(person.id));
+  const finished = here.filter((person) => done.has(person.id));
 
-  show(
-    top,
-    el("h1", {}, "Tap your name"),
-    el("div", { className: "choices" },
-      here.map((person) => {
-        const finished = done.has(person.id);
-        return el("button", {
-          className: finished ? "choice done" : "choice",
+  show(top, content(
+    el("h1", {}, "Hi! Tap your name"),
+    el("p", { className: "hint" }, "Then answer a few quick questions. You can skip any question."),
+    waiting.length > 0
+      ? el("div", { className: "kid-grid" }, waiting.map((person) =>
+        el("button", { className: "opt center", onclick: () => begin(person) }, person.name)))
+      : null,
+    finished.length > 0 ? el("h2", { className: "kid-divider" }, `Already checked in · ${finished.length}`) : null,
+    finished.length > 0
+      ? el("div", { className: "kid-grid" }, finished.map((person) =>
+        // The check is real text, so screen readers hear it too.
+        el("button", {
+          className: "opt center done",
           onclick: () => {
-            if (finished && !confirm(`${person.name} has already checked in. Start again? This replaces their earlier answers.`)) return;
+            if (!confirm(`${person.name} has already checked in. Start again? This replaces their earlier answers.`)) return;
             begin(person);
           },
-        }, finished ? `${person.name} ✓` : person.name);
-      }),
-    ),
-    el("p", { className: "muted" }, `${here.filter((p) => done.has(p.id)).length} of ${here.length} checked in`),
-    el("button", { className: "plain", onclick: () => { notListed.hidden = false; } }, "My name isn't here"),
+        }, person.name, " ", el("span", { className: "tick" }, "✓"))))
+      : null,
+    el("div", { className: "actions" },
+      el("button", { className: "quiet", onclick: () => { notListed.hidden = false; } }, "My name isn't here")),
     notListed,
     shared ? leaderLink() : null,
-  );
+  ));
 }
 
 // person is null for a group without names.
@@ -146,9 +158,10 @@ function showStep() {
   if (question.type === "names") pickPeople(question);
   if (question.type === "circles") pickCircles(question);
   if (question.type === "scale") {
+    // The number in a badge, then the words from core/questions.js.
     const choices = question.options.map((option) => ({
       value: option.value,
-      label: [el("strong", {}, String(option.value)), ` ${option.label}`],
+      label: [el("span", { className: "num-badge" }, String(option.value)), " ", option.label],
     }));
     pickOne(question, choices, null);
   }
@@ -160,17 +173,34 @@ function showStep() {
   if (question.type === "text") writeAnswer(question);
 }
 
-// The layout every question shares: who's answering, the question, the
-// choices, and the buttons along the bottom.
+// The layout every question shares: who's answering and how far along they
+// are, the question, the choices, and Back and Next (or Skip) at the bottom.
 function layout(question, body, button, hint = question.hint) {
-  const who = kid.person ? `${kid.person.name} · ` : "";
   show(
-    el("p", { className: "context" }, `${who}Question ${kid.step + 1} of ${kid.steps.length}`),
-    el("h1", {}, question.wording),
-    hint ? el("p", { className: "hint" }, hint) : null,
-    body,
-    el("div", { className: "nav" }, el("button", { className: "secondary", onclick: back }, "Back"), button),
+    topBar(kid.person ? kid.person.name : group.name, `Question ${kid.step + 1} of ${kid.steps.length}`, kid.step + 1, kid.steps.length),
+    content(
+      el("h1", {}, question.wording),
+      hint ? el("p", { className: "hint" }, hint) : null,
+      body,
+    ),
+    el("div", { className: "kid-bar" },
+      el("div", {}, el("button", { className: "quiet", onclick: back }, chevron(), "Back"), button),
+    ),
   );
+}
+
+// Says Next when there's an answer, and Skip when there isn't. The number
+// picked is only for the eye: screen readers hear whether each name is
+// picked, and the button stays "Next".
+function setNext(button, answered, picked = 0) {
+  button.className = answered ? "" : "secondary";
+  button.replaceChildren(answered ? "Next" : "Skip");
+  if (picked > 0) button.append(el("span", { className: "count", "aria-hidden": "true" }, ` · ${picked} picked`));
+}
+
+// The ring on the right of a name, which fills in with a check when it's picked.
+function tick() {
+  return el("span", { className: "tick", "aria-hidden": "true" }, "✓");
 }
 
 // Tapping a name picks it, and tapping it again un-picks it. Nobody is its
@@ -185,7 +215,7 @@ function pickPeople(question) {
 
   const nameButtons = people.map((person) => {
     const button = el("button", {
-      className: "choice",
+      className: "opt",
       "aria-pressed": String(chosen.has(person.id)),
       onclick: () => {
         if (chosen.has(person.id)) chosen.delete(person.id);
@@ -194,11 +224,11 @@ function pickPeople(question) {
         kid.status[question.id] = chosen.size > 0 ? "named" : null;
         update();
       },
-    }, person.name);
+    }, person.name, tick());
     return button;
   });
   const nobody = el("button", {
-    className: "choice nobody",
+    className: "opt nobody",
     onclick: () => {
       const on = kid.status[question.id] !== "none";
       chosen.clear();
@@ -206,7 +236,7 @@ function pickPeople(question) {
       kid.status[question.id] = on ? "none" : null;
       update();
     },
-  }, TEXT.nobody);
+  }, TEXT.nobody, tick());
   const nextButton = el("button", {
     onclick: () => {
       // Moving on without a name or Nobody is a skip, which stays blank.
@@ -216,30 +246,28 @@ function pickPeople(question) {
   });
 
   function update() {
-    nobody.setAttribute("aria-pressed", String(kid.status[question.id] === "none"));
-    nextButton.textContent = kid.status[question.id] === "named" || kid.status[question.id] === "none" ? "Next" : "Skip";
+    const status = kid.status[question.id];
+    nobody.setAttribute("aria-pressed", String(status === "none"));
+    setNext(nextButton, status === "named" || status === "none", status === "named" ? chosen.size : 0);
   }
   update();
 
   layout(question,
-    [
-      people.length === 0
-        ? el("p", { className: "big" }, TEXT.nobodyElse)
-        : el("div", { className: "choices" }, nameButtons),
-      el("div", { className: "choices" }, nobody),
-    ],
+    people.length === 0
+      ? [el("p", { className: "big" }, TEXT.nobodyElse), el("div", { className: "kid-list" }, nobody)]
+      : [el("div", { className: "kid-list" }, nobody), el("div", { className: "kid-grid" }, nameButtons)],
     nextButton,
     TEXT.pickHint);
 }
 
 // Questions with one answer move on as soon as a kid taps, which is quicker
 // on a shared device. Skip leaves the answer empty, like a blank on paper.
-function pickOne(question, choices, emptyValue, className = "options") {
+function pickOne(question, choices, emptyValue, className = "kid-list compact", before = null) {
   const field = question.field;
   const body = el("div", { className },
     choices.map((choice) =>
       el("button", {
-        className: "choice",
+        className: "opt",
         "aria-pressed": String(kid.answers[field] === choice.value),
         onclick: () => {
           kid.answers[field] = choice.value;
@@ -249,18 +277,27 @@ function pickOne(question, choices, emptyValue, className = "options") {
     ),
   );
   const skip = el("button", {
-    className: "plain",
+    className: "secondary",
     onclick: () => {
       kid.answers[field] = emptyValue;
       next();
     },
   }, "Skip");
-  layout(question, body, skip);
+  layout(question, [before, body], skip);
 }
 
+// One picture per row, with its number on the right, and a key to the two
+// colours above them.
 function pickCircles(question) {
-  const choices = question.options.map((option) => ({ value: option.value, label: [circles(option.value), option.label] }));
-  pickOne(question, choices, null, "circle-options");
+  const choices = question.options.map((option) => ({
+    value: option.value,
+    label: [circles(option.value), el("span", { className: "num-badge" }, option.label)],
+  }));
+  const key = el("p", { className: "legend", "aria-hidden": "true" },
+    el("span", { className: "me-key" }, "You"),
+    el("span", { className: "us-key" }, "The group"),
+  );
+  pickOne(question, choices, null, "kid-list pictures", key);
 }
 
 // At 1 the two circles are apart. Each step moves them closer, so at 7 they
@@ -279,7 +316,7 @@ function pickSeveral(question) {
   const chosen = kid.answers.easierNextTime;
   const buttons = question.options.map((option) => {
     const button = el("button", {
-      className: "choice",
+      className: "opt",
       "aria-pressed": String(chosen.has(option.value)),
       onclick: () => {
         if (chosen.has(option.value)) chosen.delete(option.value);
@@ -288,13 +325,14 @@ function pickSeveral(question) {
           chosen.add(option.value);
         }
         for (const [i, item] of question.options.entries()) buttons[i].setAttribute("aria-pressed", String(chosen.has(item.value)));
-        nextButton.textContent = chosen.size > 0 ? "Next" : "Skip";
+        setNext(nextButton, chosen.size > 0, chosen.size);
       },
-    }, option.label);
+    }, option.label, tick());
     return button;
   });
-  const nextButton = el("button", { onclick: next }, chosen.size > 0 ? "Next" : "Skip");
-  layout(question, el("div", { className: "options" }, buttons), nextButton);
+  const nextButton = el("button", { onclick: next });
+  setNext(nextButton, chosen.size > 0, chosen.size);
+  layout(question, el("div", { className: "kid-list" }, buttons), nextButton);
 }
 
 function writeAnswer(question) {
@@ -304,9 +342,10 @@ function writeAnswer(question) {
       kid.answers.learningAnswer = box.value.trim() || null;
       next();
     },
-  }, box.value.trim() ? "Next" : "Skip");
-  box.oninput = () => { nextButton.textContent = box.value.trim() ? "Next" : "Skip"; };
-  layout(question, el("div", { className: "options" }, box), nextButton);
+  });
+  setNext(nextButton, Boolean(box.value.trim()));
+  box.oninput = () => setNext(nextButton, Boolean(box.value.trim()));
+  layout(question, box, nextButton);
 }
 
 function next() {
@@ -327,7 +366,11 @@ function back() {
 }
 
 async function save() {
-  show(el("h1", {}, "Saving..."));
+  const total = kid.steps.length;
+  show(
+    topBar(kid.person ? kid.person.name : group.name, `Question ${total} of ${total}`, total + 1, total),
+    content(el("h1", { className: "loading" }, "Saving...")),
+  );
   const answers = {
     q4: kid.answers.q4 ?? null,
     q5: kid.answers.q5 ?? null,
@@ -358,11 +401,11 @@ async function save() {
     // The answers are still in kid, so Try again sends them without the
     // kid having to start over.
     console.error(error);
-    show(
+    show(content(
       el("h1", {}, "That didn't save"),
       el("p", { className: "error" }, `Check the internet connection, then tap Try again. (${error.message})`),
-      el("div", { className: "nav" }, el("button", { onclick: save }, "Try again")),
-    );
+      el("div", { className: "actions" }, el("button", { onclick: save }, "Try again")),
+    ));
     return;
   }
   thanks();
@@ -370,40 +413,55 @@ async function save() {
 
 function thanks() {
   const title = kid.person ? `Thanks, ${kid.person.name}!` : "Thanks!";
+  const top = topBar(group.name, "All done", kid.steps.length + 1, kid.steps.length);
   kid = null;
+  const check = el("div", { className: "big-check" },
+    svgEl("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "3", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+      svgEl("path", { d: "M5 12.5l4.5 4.5L19 7.5" })),
+  );
   if (!shared) {
     // A friend without a phone might borrow this one, so they can still
     // check in from here.
-    show(
-      el("h1", {}, title),
-      el("p", { className: "big" }, "You're all done. You can put your phone away."),
-      el("div", { className: "nav" }, el("button", { className: "plain", onclick: start }, "Check in someone else")),
-    );
+    show(top, content(
+      el("div", { className: "thanks" },
+        check,
+        el("h1", {}, title),
+        el("p", { className: "big" }, "You're all done. You can put your phone away."),
+        el("div", { className: "actions" },
+          el("button", { className: "quiet", onclick: start }, "Check in someone else")),
+      ),
+    ));
     return;
   }
   // Goes back to the start by itself, in case a kid walks off without
-  // tapping the button.
-  const timer = setTimeout(start, 8000);
-  show(
-    el("h1", {}, title),
-    el("p", { className: "big" }, "You're all done. Please pass this to the next person."),
-    el("div", { className: "nav" },
-      el("button", {
-        onclick: () => {
-          clearTimeout(timer);
-          start();
-        },
-      }, "Next person"),
+  // tapping the button. The bar runs down while it waits.
+  const timer = setTimeout(start, NEXT_KID_DELAY);
+  show(top, content(
+    el("div", { className: "thanks" },
+      check,
+      el("h1", {}, title),
+      el("p", { className: "big" }, "You're all done. Please pass this to the next person."),
+      el("div", { className: "countdown", "aria-hidden": "true" },
+        el("span", { style: `animation-duration: ${NEXT_KID_DELAY}ms` })),
+      el("div", { className: "actions" },
+        el("button", {
+          className: "lg",
+          onclick: () => {
+            clearTimeout(timer);
+            start();
+          },
+        }, "Next person"),
+      ),
     ),
-  );
+  ));
 }
 
 // An old or mistyped link. The session screen always shows the current one.
 function oldLink() {
-  show(
+  show(content(
     el("h1", {}, "This check-in link doesn't work"),
     el("p", { className: "big" }, "Ask your leader for a new check-in link."),
-  );
+  ));
 }
 
 // Swaps in a new screen. Taps are ignored for a moment, so a quick double
@@ -411,10 +469,44 @@ function oldLink() {
 function show(...nodes) {
   main.replaceChildren(...nodes.flat().filter(Boolean));
   window.scrollTo(0, 0);
+  // Screen readers start at the new heading: the question, or what happened.
+  const heading = main.querySelector("h1");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
   main.style.pointerEvents = "none";
   setTimeout(() => {
     main.style.pointerEvents = "";
   }, 400);
+}
+
+// The bar along the top: the group or the kid's name on the left, where
+// they are on the right, and on questions one segment per question (now is
+// the question on screen, counting from 1).
+function topBar(left, right, now = null, total = 0) {
+  return el("div", { className: "kid-top" },
+    el("p", { className: "context" },
+      el("span", {}, left),
+      // Keeps the two apart for screen readers; the gap shows it on screen.
+      el("span", { className: "visually-hidden" }, " · "),
+      el("span", {}, right),
+    ),
+    now === null
+      ? null
+      : el("div", { className: "segments", "aria-hidden": "true" },
+        Array.from({ length: total }, (_, i) => el("span", { className: i + 1 < now ? "done" : i + 1 === now ? "now" : "" }))),
+  );
+}
+
+// What's on the screen, in a column that's easy to read on any width.
+function content(...nodes) {
+  return el("div", { className: "kid-main" }, nodes);
+}
+
+function chevron() {
+  return svgEl("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+    svgEl("path", { d: "M15 18l-6-6 6-6" }));
 }
 
 function leaderLink() {

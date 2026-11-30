@@ -1279,7 +1279,7 @@ ol.steps li { margin-bottom: var(--s2); }
 /* == end == */
 
 /* == screen: checkin == */
-
+/* The kids' check-in keeps its own styles in checkin.html's <style>. */
 /* == end == */
 
 /* == screen: results == */
