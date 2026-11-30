@@ -1367,8 +1367,8 @@ body.screen-group .what .muted { font-size: var(--fs-sm); font-weight: 500; }
 
 /* The start card: the short fields, then the folded parts. */
 body.screen-group .start .card-head { flex-wrap: nowrap; align-items: flex-start; }
+body.screen-group .start .card-head h2 { margin: 0; }
 body.screen-group .start .card-head p { margin: 2px 0 0; }
-body.screen-group .start > label:first-of-type,
 body.screen-group .field-row label { margin-top: 0; }
 body.screen-group .field-row { display: grid; gap: var(--s4); }
 body.screen-group .start > details.disclose:first-of-type { margin-top: var(--s4); }
