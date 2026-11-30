@@ -60,5 +60,10 @@ as $$
    where s.checkin_token = p_token;
 $$;
 
--- Lets the API see the change straight away.
+-- Gap 4: a group added without choosing is group-only, as on the screens.
+-- 20261123143233_keep_live_site_groups_named made it leader support for the
+-- old group screen, which isn't live any more. Existing groups keep theirs.
+alter table public.groups alter column report_privacy set default 'group_only';
+
+-- Lets the API see the changes straight away.
 notify pgrst, 'reload schema';
