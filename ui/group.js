@@ -37,7 +37,7 @@ async function start() {
     return;
   }
 
-  main.replaceChildren(el("p", { className: "muted" }, "Loading..."));
+  main.replaceChildren(el("p", { className: "muted loading" }, "Loading..."));
   try {
     [group, leaders] = await Promise.all([loadGroup(groupId), listLeaders(groupId)]);
   } catch (error) {

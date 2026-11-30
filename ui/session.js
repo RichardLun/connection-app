@@ -31,7 +31,7 @@ async function start() {
     return;
   }
 
-  main.replaceChildren(el("p", { className: "muted" }, "Loading..."));
+  main.replaceChildren(el("p", { className: "muted loading" }, "Loading..."));
   try {
     await load();
   } catch (error) {

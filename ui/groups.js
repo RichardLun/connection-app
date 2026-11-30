@@ -9,7 +9,7 @@ const main = document.querySelector("main");
 requireLeader().then(start);
 
 async function start() {
-  main.replaceChildren(el("h1", {}, "Groups"), el("p", { className: "muted" }, "Loading..."));
+  main.replaceChildren(el("h1", {}, "Groups"), el("p", { className: "muted loading" }, "Loading..."));
   let groups;
   try {
     groups = await listGroups();
