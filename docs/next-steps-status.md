@@ -17,9 +17,9 @@ behind each screen. The step 6 and 7 write-ups were also redone:
 
 ## In short
 
-- **Every "Richard:" item is built.** Five rows below are only partly done,
-  because of the gaps listed under "Gaps found in this check" or the missing
-  survey draft.
+- **Every "Richard:" item is built.** One row below is only partly done,
+  because the survey draft is missing. The seven gaps found in this check
+  were fixed on 30 November 2026 (see "Gaps found in this check").
 - **The database is locked down** (leader sign-in, November 2026): each
   leader only reaches the groups they lead, and kids check in with the
   session's secret link (`docs/trials.md`, section 8, and
@@ -35,8 +35,8 @@ behind each screen. The step 6 and 7 write-ups were also redone:
 | Item | Status | Evidence, and where to see it |
 |---|---|---|
 | Richard: label each question and result with **what it asks** | Done | Every question's wording, kind, answer options, scoring and source are in `core/questions.js`. Report: "What was asked" lists each question's wording with its kind, and each result shows the wording, a short label, and whether it's research-tested (`ui/report.js`). Results screen: kind tags on the interaction and belonging sections, and each rating's label and scale (`ui/results.js`). Compare: kind tag, label and scale for each rating. CSV: kind, question id and wording on every question row (`reportCsv` in `core/exports.js`) |
-| ... **which group or activity** it refers to | Partly (gap 6) | Group name, session or activity number, date and activity type at the top of the results, report and compare screens; the Gephi file's description has the group, session and date. The CSV has them only in its first rows, not on every row |
-| ... and **when it was answered** | Partly (gap 7) | Results and report show when the first and last check-ins came in ("Answered 3 Nov, 4:05 pm to 4:20 pm") and the check-in timing (right after the activity, end of session or later). The CSV has `first_check_in_at`, `last_check_in_at` and `check_in_timing`. Compare shows each session's date and warns when timing differs, but not the check-in times |
+| ... **which group or activity** it refers to | Done (gap 6 fixed 30 November) | Group name, session or activity number, date and activity type at the top of the results, report and compare screens; the Gephi file's description has the group, session and date. Every CSV row starts with the group, session (or "activity"), date, activity type and check-in timing |
+| ... and **when it was answered** | Done (gap 7 fixed 30 November) | Results, report and compare show when the first and last check-ins came in ("Answered 3 Nov, 4:05 pm to 4:20 pm") and the check-in timing (right after the activity, end of session or later the same day). The CSV has `first_check_in_at`, `last_check_in_at` and `check_in_timing` |
 | No combined "connection score" | Done | Each rating has its own average and scale (`core/numbers.js`, `core/report.js`); compare says each question is "never added up into one score"; the AI overview is told never to combine measures (`api/overview.js`) |
 | Subin: mark the current questions as interaction, belonging or learning, and flag unclear ones | Draft ready, doesn't need GFM | `docs/question-labels.md` labels all 12 questions and flags "knew before", "stayed the whole session" and "first time" as purpose unclear. Subin to review and agree |
 
@@ -73,7 +73,7 @@ behind each screen. The step 6 and 7 write-ups were also redone:
 |---|---|---|
 | Richard: a **simple report for the group as a whole** | Done | "Group report" for each session or activity (`ui/report.js`, `core/report.js`): the activity, date and goal; what was asked, with each question's kind; attended, checked in and didn't check in; answered and skipped for every question; a section for each kind that was asked; staff notes for "What will we try next?" and, later, "How did it go?"; a print button |
 | **Report only what was collected** | Done | Kinds that weren't asked get no section. Without the who-questions, the report says belonging answers alone can't show who is connected to whom. Tested ("a survey without names reports only what was collected") |
-| An **export staff can use** | Partly (gap 6) | "Download CSV": group-level numbers only, no names or ids, safe to open in a spreadsheet. A Gephi file for the network. See gap 6 for what the CSV leaves out |
+| An **export staff can use** | Done (gap 6 fixed 30 November) | "Download CSV": group-level numbers only (including how many didn't check in), the activity note and staff notes, no names or ids, safe to open in a spreadsheet, and every row says which group, session and date it's from. A Gephi file for the network, with kids numbered, not named |
 | Subin: ask GFM what staff learned and might change | Waits on GFM | |
 
 ## Step 6. Compare existing tools
@@ -104,7 +104,7 @@ behind each screen. The step 6 and 7 write-ups were also redone:
 | Richard: a **report based only on survey answers** for a partner that can't collect names or ask who interacted with whom | Done | Check-in modes "Names, survey questions only" and "No names, survey questions only" (`CHECK_IN_MODES` in `core/settings.js`). A group without names types in how many attended. The report then has no network sections |
 | **Build a data import only after the partner agrees** | Not built on purpose | `docs/trials.md`, section 7 |
 | **Belonging answers alone can't tell us who is connected to whom** | Done | Said on the results and report screens and in the CSV for groups without the who-questions |
-| **Before any trial, fix the conflict** between promising group-only reports and identifying kids who need support | Partly: done in the app and the database (each group's data is locked to its leaders) | Each group has an explicit report-privacy setting (`core/settings.js`). New groups are group-only unless the leader picks leader support. Group-only groups show no names or flags on results, compare, the report or the AI overview. A group can only switch to leader support before anyone has checked in. Exports never have names or ids. Still to do: gaps 3 and 4 |
+| **Before any trial, fix the conflict** between promising group-only reports and identifying kids who need support | Done: in the app and the database (each group's data is locked to its leaders) | Each group has an explicit report-privacy setting (`core/settings.js`). New groups are group-only unless the leader picks leader support. Group-only groups show no names or flags on results, compare, the report or the AI overview. A group can only switch to leader support before anyone has checked in. Exports never have names or ids, and the screens say exactly what the CSV and Gephi files keep. A group added any other way is group-only too (gaps 3 and 4, fixed 30 November) |
 | Subin: ask GFM what its survey and permissions allow, and what can be shared or published | Waits on GFM | |
 
 ## Step 9. Single activities and regular groups
@@ -118,49 +118,41 @@ behind each screen. The step 6 and 7 write-ups were also redone:
 
 ## Gaps found in this check
 
-Nothing in the app was changed; Richard to decide. Most important first.
+All seven were fixed on 30 November 2026, with one database change
+(`supabase/migrations/20261129161011_audit_gap_fixes.sql`, applied).
 
-1. **"Today" questions can be asked on another day.** "Who did you work
-   with today?", "Who did you talk to today?", "During today's activity, I
-   felt included" and "Was today your first time" all say "today", but a
-   session can check in "Later (the same day or another day)". *Suggested
-   fix:* don't offer "another day" for sessions that ask a "today" question,
-   or add new questions worded "during the activity" (new ids, as the
-   question rules require).
-2. **"Knew before" can be missed, and some answers are left out of its
-   Gephi file.** It's asked only at a kid's first check-in in the group,
-   even if that check-in didn't include it, so kids who checked in before a
-   leader added it are never asked. Kids can name group members who are away
-   that day, but the network only keeps kids marked as here, so those links
-   aren't in the "knew before" Gephi file. Not used in any number yet.
-   *Suggested fix:* ask it at the first check-in that includes it, and build
-   the "knew before" network across all sessions with every group member.
-3. **Two sentences promise more than the Gephi file keeps.** The results
-   screen says "Who to check on" is "never in exports", and the report's
-   export box says "no names, no ids and no individual answers". The Gephi
-   file has no names or ids, but it does have every link between numbered
-   kids, and for leader-support groups each kid's status (connected, no
-   reported connections, unknown). `docs/trials.md` describes this
-   correctly. *Suggested fix:* reword both sentences, or leave the status
-   out of the Gephi file.
-4. **The database still makes new groups leader support by default.** The
-   new screens always choose group-only unless the leader picks otherwise,
-   so this only matters for anything that adds a group another way. It was
-   kept for the old group screen, which is no longer live. *Suggested fix:*
-   switch the database default to group-only (a one-line migration).
-5. **More anonymous check-ins than kids who attended isn't flagged.** If a
-   leader types 10 attended and 12 check-ins come in, the report shows
-   "Didn't check in: 0" with no warning. *Suggested fix:* say that some kids
-   may have checked in twice, or that the attendance number is wrong.
-6. **The CSV loses context when files are combined.** The group, session
-   and date are only in the first rows, so rows pasted together from several
-   CSVs can't be told apart. It also leaves out "didn't check in", the
-   activity note and the learning answers' text (the last may be on
-   purpose: they're individual answers). *Suggested fix:* add group, session
-   and date columns to every row, and a `not_checked_in` row.
-7. **Compare doesn't say when each session's check-ins happened**, only the
-   dates and whether the timing setting differs. *Suggested fix:* show the
-   same "Answered ... to ..." line as the results screen under each session.
+1. **"Today" questions could be asked on another day.** Several questions
+   say "today", but a session could check in "Later (the same day or
+   another day)". *Fixed:* new sessions offer "Later the same day" instead.
+   Sessions that already chose the old option keep it and its label.
+2. **"Knew before" could be missed, and some answers were left out of its
+   Gephi file.** It was asked only at a kid's first check-in, even if that
+   check-in didn't include it, and the network only kept kids marked as
+   here. *Fixed:* it's asked at a kid's first check-in in a session that
+   asks it, until they answer or skip it. The "knew before" network has
+   every group member, here or not, with the answers from every session so
+   far.
+3. **Two sentences promised more than the Gephi file keeps.** *Fixed:* the
+   results and report screens, their tips and the privacy page now say the
+   CSV has group-level numbers only, and the Gephi file has every connection
+   with kids numbered, not named (and, for leader-support groups, each
+   kid's status).
+4. **The database made new groups leader support by default.** *Fixed:*
+   the default is group-only, as on the screens. Existing groups keep their
+   setting.
+5. **More anonymous check-ins than kids who attended wasn't flagged.**
+   *Fixed:* `extraCheckIns()` in `core/responses.js` counts them, and the
+   session, results and report screens warn that some kids may have checked
+   in twice or the number who took part is wrong, instead of quietly
+   showing "Didn't check in: 0".
+6. **The CSV lost context when files were combined.** *Fixed:* every row
+   starts with the group, session (or "activity"), date, activity type and
+   check-in timing. The CSV also has how many didn't check in, any extra
+   check-ins and the activity note. Learning answers' text stays out: they're
+   individual answers.
+7. **Compare didn't say when each session's check-ins happened.** *Fixed:*
+   its "Who came and who answered" table has a "When" row with the same
+   "Answered ... to ..." line and check-in timing as the results screen.
 
 Three more design questions from the Network Canvas comparison are in
 `docs/reference-comparison.md`: names always in alphabetical order, no
@@ -178,6 +170,6 @@ file losing who named whom.
   and younger-child Q3, for `docs/survey-comparison.md`.
 - **Subin's review** of `docs/question-labels.md` and
   `docs/public-data-notes.md`, and her choice of research question.
-- **Richard:** decisions on the gaps above. (The database lock-down, with
-  leader sign-in, is done.)
+- **Richard:** nothing from this check: the gaps above are fixed, and the
+  database is locked down (leader sign-in shipped in PR #25).
 - **A partner** that meets regularly and agrees to try Connected.
