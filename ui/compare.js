@@ -137,7 +137,7 @@ function showComparison(group, a, b) {
   const notes = cautions(result, a, b);
   comparison.replaceChildren(...[
     notes.length > 0 ? beforeYouCompare(notes) : null,
-    result.warning ? el("p", { className: "warning" }, withoutCodes(result.warning)) : null,
+    result.warning ? el("p", { className: "warning" }, result.warning) : null,
     respondents(result, a, b),
     result.hasNetwork ? overviewCard(comparisonOverviewData(group, a, b)) : null,
     result.hasNetwork
@@ -183,11 +183,6 @@ function beforeYouCompare(notes) {
   );
 }
 
-// The warning sentence from core/compare.js names two questions with codes
-// like "(Q4)". Leaders don't know the codes, so the screen leaves them out.
-function withoutCodes(sentence) {
-  return sentence.replace(/ \(Q\d+\)/g, "");
-}
 
 function respondents(result, a, b) {
   const r = result.respondents;

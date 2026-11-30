@@ -9,8 +9,8 @@ import { attendedCount, checkIns, answeredWindow } from "./responses.js";
 
 // The rating questions the warning sentence reads, with the words it uses.
 const WARNING_NAMES = {
-  q4: "closeness to the group (Q4)",
-  q5: "belonging (Q5)",
+  q4: "closeness to the group",
+  q5: "belonging",
   identification: "identification with the group",
 };
 
