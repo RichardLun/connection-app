@@ -7,10 +7,10 @@
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="screen-report">
   <header class="top"><a href="groups.html">Connected</a><a class="help" href="welcome.html" aria-label="About Connected" title="About Connected">?</a></header>
   <main>
-    <p class="muted">Loading...</p>
+    <p class="muted loading">Loading...</p>
   </main>
   <dialog id="tips" class="tips" aria-labelledby="tips-title">
     <div>
@@ -20,6 +20,7 @@
       <ul>
         <li><strong>About this check-in:</strong> the date, activity, goal and what was asked.</li>
         <li>How many kids attended, how many checked in, and for each question, how many answered and how many skipped. If more check-ins came in than kids took part, a warning says so.</li>
+        <li>Each answer has a bar, its count and its share of the kids who answered. Skips get their own dashed row: they're left out of the shares and the averages.</li>
         <li>Separate sections for who connected (if it was asked), how kids felt, activity feedback and the learning question. Learning answers are shown under the exact wording kids saw.</li>
         <li>No names or flags, even if the group has leader support.</li>
       </ul>
@@ -32,7 +33,7 @@
       <ul>
         <li><strong>Download CSV</strong> gives the group-level numbers, the activity note and the staff notes for a spreadsheet: no names, ids or individual answers. Every row says which group, session and date it's from, so files can be combined.</li>
         <li><strong>Print or save as PDF</strong> makes a clean copy of the report.</li>
-        <li><strong>Download GEXF</strong> saves the network for Gephi, one kind of connection per file. Kids are numbered, not named. For a group with leader support, it also has each kid's status.</li>
+        <li><strong>Download Gephi file</strong> (at the bottom) saves the network for Gephi, one kind of connection per file. Kids are numbered, not named. For a group with leader support, it also has each kid's status.</li>
       </ul>
       <form method="dialog"><button>Close</button></form>
     </div>

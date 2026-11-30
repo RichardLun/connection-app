@@ -1,377 +1,961 @@
-/* The shared look for every screen. Add styles for your own screens at the
-   bottom, under a comment with the screen's name. */
+/* Connected: the shared look for every screen (redesign, November 2026).
+
+   How it fits together
+   - Colours, type sizes, spacing, corners and shadows are custom properties
+     in :root. Use them instead of typing new values, so the screens match and
+     the contrast stays right (the ratios are in the design plan).
+   - Plain elements are styled already: a <button> is the main blue button,
+     text boxes and dropdowns are 44px tall with a clear focus ring, and a
+     <table> gets lines and a header row.
+   - The class names the screens already use still work: .card, .actions,
+     .error, .warning, .muted, ul.list with li.row, .stats/.stat, .kind-*,
+     fieldset.choice-list, the picture classes and the tips sheet.
+   - Each screen has its own section at the end of this file. Styles only one
+     screen needs go there, starting with that screen's body class, e.g.
+     body.screen-group .kids { ... }. The check-in page has no body class
+     (its .html stays as it is), so use body:has(script[src="checkin.js"]).
+
+   Hooks for the screen work (add the class; no JS needed)
+   Buttons  <button> or a.button = the one main action. Add .secondary,
+            .quiet (low-key: Edit, Back) or .danger (can't be undone);
+            .sm / .lg for size, .block for full width. button.plain looks
+            like a link.
+   Alerts   p.error and p.warning as today; .alert.info / .alert.success.
+            .toast (role="status") pops up at the bottom, e.g. "Saved".
+   Cards    .card, .card.quiet (flat, tinted), .card-head (heading + extras
+            on one line), a.card-link (a whole card that's a link).
+   Layout   main.wide (72rem), .page-head (title left, actions right),
+            .layout (main column + 22rem side column from 60rem wide;
+            .even = two equal columns), .grid-cards, .stack, .row-flex,
+            .spacer, .bottom-bar (sticky actions at the bottom on phones).
+   Forms    .field (label + box + .field-hint), .optional, label.checkbox,
+            fieldset.choice-list (radio cards; the ticked one is highlighted),
+            .segmented (buttons with aria-pressed), details.disclose
+            (show/hide with no JS; put the content in a .body div).
+   Badges   .kind.kind-<kind> (from kindTag()), .chip + .ok/.info/.warn/.outline.
+   Numbers  .stats/.stat (.label, .value, .note: the label shows on top),
+            .meter (.fill + .pin) with .meter-ends, .progress > span,
+            .scale (.col > .bar-v + .tick) with .avg-marker and .scale-ends,
+            .dist (li > .label .track>span .n; li.skipped is hatched "left
+            out"), .kv (a dl of short facts), .num (numbers line up).
+   States   .loading (spinner before the text), .empty (nothing here yet),
+            .skeleton (a grey placeholder while loading).
+   Text     .muted, .small, .visually-hidden, .no-print. */
 
 :root {
-  --text: #1f2933;
-  --muted: #5f6b7a;
-  --line: #d9e2ec;
-  --background: #f5f7fa;
-  --card: #ffffff;
-  --primary: #2563eb;
-  --primary-dark: #1d4ed8;
-  --primary-soft: #dbeafe;
-  --danger: #b91c1c;
-  --danger-soft: #fee2e2;
-  --warning: #92400e;
-  --warning-soft: #fef3c7;
-  --isolate: #ea580c;
-  --unknown: #8896a6;
-  --link: #b6c2cf;
-  --highlight: #4ade80;
-  --radius: 12px;
+  color-scheme: light;
+
+  /* Neutrals */
+  --ink: #18212f;          /* body text: 16.2:1 on white */
+  --ink-2: #3a4658;        /* strong secondary text: 9.6:1 */
+  --muted: #5a6577;        /* hints and notes: 5.9:1 on white, 5.4:1 on --bg */
+  --control: #7c8698;      /* borders of boxes you type in or tick: 3.7:1 */
+  --line: #e6e3dc;         /* dividers and card edges (decoration only) */
+  --line-strong: #d4d0c6;
+  --bg: #f6f5f2;           /* warm paper behind the cards */
+  --surface: #fff;
+  --surface-2: #faf9f6;
+
+  /* Brand. Orange is only for the logo and the closeness pictures. */
+  --primary: #2563eb;      /* white text on it: 5.2:1 */
+  --primary-dark: #1d4ed8; /* links and text on white: 6.7:1 */
+  --primary-soft: #e8effd;
+  --primary-soft-2: #d6e3fc;
+  --accent: #f08a4b;
+  --focus: #1d4ed8;
+
+  /* Kinds: text / background / solid accent for bars and edges */
+  --interaction: #1d4ed8; --interaction-bg: #e5edfd; --interaction-solid: #2563eb;
+  --belonging: #166534;   --belonging-bg: #ddf5e6;   --belonging-solid: #16a34a;
+  --learning: #8a4510;    --learning-bg: #fdf1d6;    --learning-solid: #d97706;
+  --feedback: #6b21a8;    --feedback-bg: #f1e9fe;    --feedback-solid: #9333ea;
+  --context: #475467;     --context-bg: #eceff3;     --context-solid: #8a94a6;
+
+  /* Status: text / background / border */
+  --info: #1e40af;    --info-bg: #eaf1fe;    --info-line: #bcd0f8;
+  --success: #166534; --success-bg: #e7f6ec; --success-line: #b5e2c4;
+  --warning: #854d0e; --warning-bg: #fdf3dc; --warning-line: #efd396;
+  --danger: #b42318;  --danger-bg: #fdecec;  --danger-line: #f3c0bc; --danger-solid: #c0262d;
+
+  /* The network picture: every colour is at least 3:1 on white */
+  --dot-connected: #2563eb;
+  --dot-isolate: #e8590c;
+  --dot-unknown: #6b7688;
+  --edge: #8a94a6;
+  --edge-new: #16a34a;
+
+  /* Type */
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-xs: 0.8125rem; --fs-sm: 0.875rem; --fs-md: 1rem; --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem; --fs-2xl: 1.75rem; --fs-3xl: 2.25rem; --fs-kid: clamp(1.75rem, 7vw, 2.5rem);
+
+  /* Space (4px steps), corners, shadows, tap targets */
+  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem;
+  --radius-sm: 10px; --radius: 16px; --radius-lg: 22px; --pill: 999px;
+  --shadow-1: 0 1px 2px rgb(24 33 47 / 0.05), 0 2px 6px rgb(24 33 47 / 0.04);
+  --shadow-2: 0 10px 30px rgb(24 33 47 / 0.14), 0 2px 6px rgb(24 33 47 / 0.06);
+  --tap: 44px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --fast: 120ms;
+  --slow: 220ms;
+
+  /* Older names. The check-in screen's own styles still use them. */
+  --text: var(--ink);
+  --background: var(--bg);
+  --card: var(--surface);
+  --danger-soft: var(--danger-bg);
+  --warning-soft: var(--warning-bg);
+  --isolate: var(--dot-isolate);
+  --unknown: var(--dot-unknown);
+  --link: var(--edge);
+  --highlight: var(--edge-new);
 }
 
-* {
-  box-sizing: border-box;
+/* Some people get dizzy from movement on screen, so it all stops for them. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }
+
+/* ---------- Base ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* The top bar stays on screen, so jumping to a heading leaves room for it. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 5rem; }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: var(--text);
-  background: var(--background);
+  font-family: var(--font);
+  font-size: var(--fs-md);
   line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
 }
 
-/* The app name on the left, the tips and help icons on the right. */
+/* Something the page hides stays hidden, whatever display a class gives it. */
+[hidden] { display: none !important; }
+
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-size: var(--fs-2xl); font-weight: 750; margin: 0 0 var(--s4); }
+h2 { font-size: var(--fs-xl); font-weight: 700; margin: var(--s6) 0 var(--s3); }
+h3 { font-size: var(--fs-lg); font-weight: 650; margin: var(--s5) 0 var(--s1); }
+
+a { color: var(--primary-dark); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+
+/* One focus ring everywhere, so keyboard users always see where they are. */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+::selection { background: var(--primary-soft-2); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--line); margin: var(--s5) 0; }
+code { font-family: var(--mono); font-size: 0.9em; background: var(--context-bg); padding: 0.1em 0.35em; border-radius: 6px; }
+
+.muted { color: var(--muted); }
+.small { font-size: var(--fs-sm); }
+.num { font-variant-numeric: tabular-nums; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- Top bar ---------- */
+
+/* The app name on the left; the tips and help icons, then who's signed in,
+   on the right. */
 header.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  background: var(--card);
+  gap: var(--s1);
+  min-height: 64px;
+  padding: var(--s2) var(--s5);
+  background: rgb(255 255 255 / 0.94);
   border-bottom: 1px solid var(--line);
-  padding: 0.75rem 1rem;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
-header.top a {
-  font-weight: 700;
-  color: var(--text);
+/* The app name with its mark: two overlapping circles, blue for "me" and
+   orange for "the group". The mark is the favicon, so it lives in one file. */
+header.top > a:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  margin-right: auto;
+  font-size: var(--fs-lg);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--ink);
   text-decoration: none;
 }
 
-/* Pushes the icons over to the right. */
-header.top > :first-child {
-  margin-right: auto;
+header.top > a:first-child::before {
+  content: "";
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background: url("favicon.svg") center / contain no-repeat;
 }
 
-/* Who is signed in, and Sign out. A long email is cut short on a phone. */
+/* The tips lightbulb (a button added by tips.js) and the "?" that opens the
+   welcome screen. Both are round, 44px targets. */
+header.top .help {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+}
+
+header.top .help:hover {
+  background-color: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+header.top .help svg { width: 22px; height: 22px; }
+
+/* A ring around the "?", so it looks like an icon next to the lightbulb. */
+header.top a.help {
+  background-image: radial-gradient(circle, transparent 9.25px, currentColor 9.75px 11.25px, transparent 11.75px);
+}
+
+/* Who's signed in, and Sign out (added at the end by auth.js). */
 header.top .leader {
   display: flex;
   flex: 0 1 auto;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s2);
   min-width: 0;
-  font-size: 0.9rem;
+  margin-left: var(--s2);
+  padding-left: var(--s3);
+  border-left: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+header.top .avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary-soft-2);
+  color: var(--primary-dark);
+  font-weight: 700;
 }
 
 header.top .leader-email {
-  flex: 0 1 auto;
   min-width: 0;
   max-width: 16rem;
-  color: var(--muted);
+  color: var(--ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* A button that looks like a link, for small things like Sign out. */
-button.plain,
-button.plain:hover {
-  background: none;
-  border: none;
-  color: var(--primary);
-  text-decoration: underline;
-  padding: 0.25rem 0;
-  font-weight: 600;
+header.top .leader button.plain {
+  padding: 0 var(--s3);
+  border-radius: var(--pill);
+  color: var(--ink-2);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+header.top .leader button.plain:hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
 }
 
 /* The small links at the bottom of the public screens, like Privacy. */
 footer.site {
   text-align: center;
-  padding: 1rem;
-  font-size: 0.9rem;
+  padding: var(--s4);
+  font-size: var(--fs-sm);
 }
 
-footer.site a {
-  color: var(--muted);
-}
+footer.site a { color: var(--muted); }
 
-/* The "?" that opens the welcome screen again, and the tips lightbulb.
-   The lightbulb is a button, so this also undoes the usual button look. */
-header.top .help {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 2px solid var(--primary);
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--primary);
-}
-
-header.top .help:hover {
-  background: var(--primary-soft);
-  border-color: var(--primary);
-}
-
-/* The tips sheet. The padding is on the box inside, so that a tap on the
-   sheet never counts as a tap on the dimmed area around it. */
-dialog.tips {
-  width: calc(100% - 2rem);
-  max-width: 36rem;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius);
-  color: var(--text);
-}
-
-dialog.tips::backdrop {
-  background: rgb(0 0 0 / 0.4);
-}
-
-dialog.tips > div {
-  padding: 1.25rem 1.5rem;
-}
-
-dialog.tips h2 {
-  margin-top: 0;
-}
-
-dialog.tips li {
-  margin-bottom: 0.5rem;
-}
-
-/* Numbered steps with a little space between them, for the welcome screen. */
-ol.steps li {
-  margin-bottom: 0.5rem;
-}
+/* ---------- Page layout ---------- */
 
 main {
   max-width: 48rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem 4rem;
+  padding: var(--s5) var(--s5) var(--s7);
 }
 
-h1 {
-  font-size: 1.75rem;
-  line-height: 1.2;
-  margin: 0 0 1rem;
+main.wide { max-width: 72rem; }
+
+/* The page title on the left, its main actions on the right. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3) var(--s4);
+  margin: 0 0 var(--s5);
 }
 
-h2 {
-  font-size: 1.25rem;
-  margin: 2rem 0 0.75rem;
+.page-head h1 { margin: 0; }
+.page-head .actions { margin: 0; }
+
+.layout { display: grid; gap: var(--s5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.layout > * { min-width: 0; }
+.layout > .card { margin: 0; }
+
+@media (min-width: 60rem) {
+  .layout { grid-template-columns: minmax(0, 1fr) 22rem; }
+  .layout.even { grid-template-columns: 1fr 1fr; }
 }
 
-a {
-  color: var(--primary);
-}
+.grid-cards { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.grid-cards > .card { margin: 0; }
+.stack > * + * { margin-top: var(--s4); }
+.row-flex { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.spacer { flex: 1; }
 
-.muted {
-  color: var(--muted);
-}
+/* ---------- Cards ---------- */
 
 /* A white box around one part of a screen. */
 .card {
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 1rem;
-  margin: 1rem 0;
+  padding: var(--s5);
+  margin: var(--s4) 0;
+  box-shadow: var(--shadow-1);
 }
 
-/* The card's padding is enough space above its first heading. */
-.card > :first-child {
-  margin-top: 0;
-}
+/* The card's padding is enough space above and below what's inside. */
+.card > :first-child { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
 
-.error {
-  background: var(--danger-soft);
-  color: var(--danger);
-  border-radius: var(--radius);
-  padding: 0.75rem 1rem;
-}
+.card.quiet { background: var(--surface-2); box-shadow: none; }
 
-.warning {
-  background: var(--warning-soft);
-  color: var(--warning);
-  border-radius: var(--radius);
-  padding: 0.75rem 1rem;
-  font-weight: 600;
-}
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-bottom: var(--s4); }
+.card-head > h2, .card-head > h3 { margin: 0; }
 
-/* Forms */
-
-label {
+a.card-link {
   display: block;
-  font-weight: 600;
-  margin: 0.75rem 0 0.25rem;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
+
+a.card-link:hover { border-color: var(--primary); box-shadow: var(--shadow-2); transform: translateY(-1px); }
+
+/* ---------- Alerts and toasts ---------- */
+
+/* Each kind of message has its own colour and a sign in a circle, so it
+   doesn't rely on colour alone. */
+.error,
+.warning,
+.alert {
+  --tone: var(--info);
+  position: relative;
+  margin: var(--s4) 0;
+  padding: var(--s3) var(--s4) var(--s3) 2.75rem;
+  border: 1px solid var(--info-line);
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  color: var(--info);
+  font-weight: 500;
+}
+
+.error::before,
+.warning::before,
+.alert::before {
+  content: "i";
+  content: "i" / "";
+  position: absolute;
+  top: calc(var(--s3) + 2px);
+  left: var(--s4);
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--tone);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.error, .alert.error { --tone: var(--danger); border-color: var(--danger-line); background: var(--danger-bg); color: var(--danger); }
+.warning, .alert.warning { --tone: var(--warning); border-color: var(--warning-line); background: var(--warning-bg); color: var(--warning); }
+.alert.success { --tone: var(--success); border-color: var(--success-line); background: var(--success-bg); color: var(--success); }
+.error::before, .warning::before { content: "!"; content: "!" / ""; }
+.alert.success::before { content: "✓"; content: "✓" / ""; }
+
+.error a, .warning a, .alert a { color: inherit; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--s5) + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 2rem);
+  padding: 12px 18px;
+  border-radius: var(--pill);
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+  transform: translateX(-50%);
+  animation: toast-in var(--slow) var(--ease);
+}
+
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+/* ---------- Forms ---------- */
+
+label { display: block; font-weight: 650; margin: var(--s4) 0 6px; }
+
+.field { margin-bottom: var(--s4); }
+.field > label { margin-top: 0; }
 
 /* A short note between a label and its box. */
-.field-hint {
-  font-size: 0.9rem;
-  margin: 0 0 0.35rem;
-}
+.field-hint { display: block; font-size: var(--fs-sm); color: var(--muted); margin: 0 0 6px; }
+.optional { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
 
+input:not([type]),
 input[type="text"],
 input[type="date"],
+input[type="time"],
 input[type="email"],
 input[type="password"],
+input[type="number"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
 select,
 textarea {
   width: 100%;
+  min-height: var(--tap);
+  padding: 0.6rem 0.8rem;
   font: inherit;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: white;
+  color: var(--ink);
+  background-color: var(--surface);
+  border: 1.5px solid var(--control);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--fast) var(--ease);
 }
 
-/* A checkbox with its label on the same line, like in a "who's here" list. */
+:is(input, select, textarea):hover { border-color: var(--ink-2); }
+:is(input, select, textarea):focus-visible { border-color: var(--primary); outline-offset: 1px; }
+:is(input, select, textarea):disabled { background-color: var(--surface-2); color: var(--muted); cursor: not-allowed; }
+:is(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger); }
+::placeholder { color: var(--muted); opacity: 1; }
+
+textarea { min-height: 6rem; resize: vertical; }
+
+/* Our own arrow, so a dropdown looks the same on every phone. */
+select:not([multiple]) {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a4658' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+  background-size: 1.1rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+/* A checkbox or radio button with its label on the same line, like in a
+   "who's here" list. The whole line can be tapped. */
 label.checkbox {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  font-weight: 400;
+  gap: var(--s3);
+  min-height: var(--tap);
   margin: 0;
-  padding: 0.4rem 0;
+  padding: var(--s1) 0;
+  font-weight: 400;
+  cursor: pointer;
 }
 
-input[type="checkbox"] {
-  width: 1.25rem;
-  height: 1.25rem;
+fieldset { min-width: 0; margin: 0 0 var(--s4); padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: var(--s2); font-weight: 700; }
+
+/* Radio cards: each option is a card you can tap anywhere, with the chosen
+   one highlighted. Group settings and the start form use these. */
+fieldset.choice-list {
+  display: grid;
+  gap: var(--s2);
+  margin: var(--s2) 0 0;
 }
 
-/* Buttons. A link with class="button" looks like a button too. */
+fieldset.choice-list label.checkbox {
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
 
+fieldset.choice-list label.checkbox:hover { border-color: var(--control); }
+
+fieldset.choice-list label.checkbox:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+fieldset.choice-list label.checkbox:has(input:disabled) { cursor: not-allowed; opacity: 0.7; }
+fieldset.choice-list input { margin-top: 0.125rem; }
+fieldset.choice-list label.checkbox > span { font-weight: 650; }
+fieldset.choice-list .field-hint { display: block; margin: 2px 0 0; font-weight: 400; }
+
+/* Two or three choices side by side, like Sign in / Create account. */
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--pill);
+  background: var(--context-bg);
+}
+
+.segmented button,
+.segmented button:hover {
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+.segmented button:hover { background: rgb(255 255 255 / 0.6); color: var(--ink); }
+.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
+
+summary { cursor: pointer; }
+
+/* Show/hide with a plain <details>, no JS. */
+details.disclose { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+details.disclose + details.disclose { margin-top: var(--s2); }
+
+details.disclose > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 52px;
+  padding: 0 var(--s4);
+  font-weight: 650;
+  list-style: none;
+}
+
+details.disclose > summary::-webkit-details-marker { display: none; }
+
+details.disclose > summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-left: auto;
+  border-right: 2px solid var(--ink-2);
+  border-bottom: 2px solid var(--ink-2);
+  transform: rotate(45deg);
+  transition: transform var(--fast) var(--ease);
+}
+
+details.disclose[open] > summary::after { transform: rotate(-135deg); }
+details.disclose > .body { padding: 0 var(--s4) var(--s4); }
+details.disclose .summary-note { font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
+
+/* ---------- Buttons ---------- */
+
+/* Every button is the main (blue) kind unless it says otherwise. A link with
+   class="button" looks like a button too. */
 button,
 .button {
   display: inline-block;
+  min-height: var(--tap);
+  padding: 0.625rem 1.15rem;
   font: inherit;
-  font-weight: 600;
-  padding: 0.6rem 1.1rem;
-  border: 2px solid var(--primary);
-  border-radius: 999px;
-  background: var(--primary);
-  color: white;
+  font-weight: 650;
+  line-height: 1.25;
   text-align: center;
   text-decoration: none;
+  vertical-align: middle;
+  border: 1.5px solid var(--primary);
+  border-radius: var(--pill);
+  background: var(--primary);
+  color: #fff;
   cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
 }
+
+/* A link doesn't centre its text the way a button does. */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); }
 
 button:hover,
 .button:hover {
   background: var(--primary-dark);
   border-color: var(--primary-dark);
+  color: #fff;
 }
 
 button.secondary,
 .button.secondary {
-  background: white;
-  color: var(--primary);
+  background: var(--surface);
+  border-color: var(--primary-soft-2);
+  color: var(--primary-dark);
+  box-shadow: var(--shadow-1);
 }
 
 button.secondary:hover,
 .button.secondary:hover {
   background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
 }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+button.quiet,
+.button.quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+button.quiet:hover,
+.button.quiet:hover {
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary-dark);
+}
+
+button.danger,
+.button.danger {
+  background: var(--surface);
+  border-color: var(--danger-line);
+  color: var(--danger);
+}
+
+button.danger:hover,
+.button.danger:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button.sm, .button.sm { min-height: 36px; padding: 0.375rem 0.85rem; font-size: var(--fs-sm); }
+button.lg, .button.lg { min-height: 52px; padding: 0.75rem 1.6rem; font-size: var(--fs-lg); }
+button.block, .button.block { display: flex; justify-content: center; width: 100%; }
+
+/* Small buttons are for a mouse. On a touch screen they stay 44px tall. */
+@media (pointer: coarse) {
+  button.sm, .button.sm { min-height: var(--tap); }
+}
+
+/* A button that looks like a link, for small things like Sign out. */
+button.plain,
+button.plain:hover {
+  padding: 0 var(--s1);
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--primary-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+button.plain:hover { color: var(--ink); text-decoration-thickness: 2px; }
+
+button:disabled,
+button:disabled:hover,
+.button[aria-disabled="true"] {
+  background: var(--context-bg);
+  border-color: transparent;
+  color: var(--dot-unknown);
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 /* A row of buttons. */
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s4);
 }
+
+/* Main actions stuck to the bottom of a phone screen. */
+.bottom-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  gap: var(--s2);
+  margin: var(--s5) calc(-1 * var(--s4)) 0;
+  padding: 12px var(--s4) calc(12px + env(safe-area-inset-bottom));
+  background: rgb(255 255 255 / 0.95);
+  border-top: 1px solid var(--line);
+}
+
+.bottom-bar > button, .bottom-bar > .button { flex: 1; }
+
+/* ---------- Lists ---------- */
 
 /* A plain list with a line between items. */
-ul.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
+ul.list { list-style: none; padding: 0; margin: 0; }
 
 ul.list li {
-  padding: 0.6rem 0;
+  padding: var(--s3) 0;
   border-bottom: 1px solid var(--line);
 }
 
-ul.list li:last-child {
-  border-bottom: none;
-}
+ul.list li:last-child { border-bottom: 0; }
 
 /* A list item with its text on the left and buttons on the right. */
 ul.list li.row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s2) var(--s3);
+  padding: var(--s2) 0;
+  min-height: calc(var(--tap) + var(--s4));
 }
 
-ul.list li.row > :first-child {
-  flex: 1;
-}
+ul.list li.row > :first-child { flex: 1; min-width: 0; }
 
 /* The rename form fills the whole row instead of squeezing to one side. */
-ul.list li.row > form {
-  flex-basis: 100%;
+ul.list li.row > form { flex-basis: 100%; }
+
+/* An item that starts with a link (a group, a session): the whole line can
+   be tapped, with an arrow on the right. */
+ul.list > li:not(.row) { position: relative; }
+ul.list > li:not(.row):has(> a:first-child) { padding-right: 2rem; }
+
+ul.list > li:not(.row) > a:first-child {
+  font-weight: 650;
+  color: var(--ink);
+  text-decoration: none;
 }
 
-/* Big numbers with a label under each, for the results screens. */
+ul.list > li:not(.row) > a:first-child:hover { color: var(--primary-dark); text-decoration: underline; }
+ul.list > li:not(.row) > a:first-child:focus-visible { outline: 0; }
+
+ul.list > li:not(.row) > a:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-sm);
+}
+
+ul.list > li:not(.row) > a:first-child:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+ul.list > li:not(.row):has(> a:first-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-50%) rotate(-45deg);
+}
+
+/* ---------- Badges and chips ---------- */
+
+/* Every result says what kind of question it comes from. */
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: var(--s2);
+  padding: 2px 10px;
+  border-radius: var(--pill);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.kind::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+.kind-interaction { background: var(--interaction-bg); color: var(--interaction); }
+.kind-belonging { background: var(--belonging-bg); color: var(--belonging); }
+.kind-learning { background: var(--learning-bg); color: var(--learning); }
+.kind-feedback { background: var(--feedback-bg); color: var(--feedback); }
+.kind-context { background: var(--context-bg); color: var(--context); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--pill);
+  background: var(--context-bg);
+  color: var(--context);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.chip.ok { background: var(--success-bg); color: var(--success); }
+.chip.info { background: var(--info-bg); color: var(--info); }
+.chip.warn { background: var(--warning-bg); color: var(--warning); }
+.chip.outline { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-2); }
+
+/* ---------- Numbers ---------- */
+
+/* Big numbers, each with its label on top. */
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--s3);
+  margin: var(--s4) 0;
 }
+
+.stats > :not(.stat) { grid-column: 1 / -1; }
 
 .stat {
-  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  padding: var(--s4) var(--s5);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 0.75rem 1rem;
+  box-shadow: var(--shadow-1);
 }
+
+.stat .label { order: -1; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
 
 .stat .value {
-  font-size: 1.75rem;
-  font-weight: 700;
+  margin: 6px 0 2px;
+  font-size: var(--fs-3xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
-.stat .label {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
+.stat .note { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+
+/* A 0 to 1 measure on a track, with its two ends labelled underneath. */
+.meter { position: relative; height: 10px; margin: 14px 0 6px; border-radius: var(--pill); background: linear-gradient(90deg, var(--primary-soft), var(--primary-soft-2)); }
+.meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--primary); }
+.meter .pin { position: absolute; top: 50%; width: 18px; height: 18px; border: 4px solid var(--primary); border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-1); transform: translate(-50%, -50%); }
+.meter-ends, .scale-ends { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-xs); color: var(--muted); }
+
+.progress { height: 10px; overflow: hidden; border-radius: var(--pill); background: var(--context-bg); }
+.progress > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+
+/* An average on its own 1 to 5 (or 1 to 7) scale, with how many picked each. */
+.scale { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: var(--s3); }
+.scale .col { display: grid; grid-template-rows: 64px auto; gap: 4px; text-align: center; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+.scale .bar-v { align-self: end; min-height: 2px; border-radius: 6px 6px 2px 2px; background: var(--belonging-solid); }
+.scale .bar-v.zero { background: var(--context-bg); }
+.scale .col.avg .tick { color: var(--ink); font-weight: 700; }
+.avg-marker { position: relative; height: 20px; margin-top: 2px; }
+.avg-marker span { position: absolute; transform: translateX(-50%); font-size: var(--fs-xs); font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+/* How many picked each answer: label, bar on a track, count. Skipped
+   answers get their own hatched row, so "left out" never looks like an
+   answer. */
+.dist { list-style: none; padding: 0; margin: var(--s3) 0 0; }
+.dist li { display: grid; grid-template-columns: minmax(7rem, 13rem) 1fr 6.5rem; gap: var(--s3); align-items: center; padding: 5px 0; font-size: var(--fs-sm); }
+.dist .track { height: 12px; overflow: hidden; border-radius: var(--pill); background: var(--context-bg); }
+.dist .track > span { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--belonging-solid); }
+.dist.interaction .track > span { background: var(--interaction-solid); }
+.dist.learning .track > span { background: var(--learning-solid); }
+.dist.feedback .track > span { background: var(--feedback-solid); }
+.dist.context .track > span { background: var(--context-solid); }
+.dist .n { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dist li.skipped { margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--line-strong); color: var(--muted); }
+.dist li.skipped .track > span { background: repeating-linear-gradient(135deg, #a3abb8 0 4px, #d3d8df 4px 8px); }
+
+/* Short facts as label: value pairs (a <dl>). */
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; }
+.kv dt { padding-top: 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+.kv dd { margin: 0; }
+
+/* ---------- Tables ---------- */
 
 table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--card);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
+  padding: 0.625rem 0.75rem;
   text-align: left;
-  padding: 0.5rem;
+  vertical-align: top;
   border-bottom: 1px solid var(--line);
 }
 
-/* The QR code kids scan to check in: big enough to scan from a few steps
-   away, but never wider than the screen. */
+th { font-size: var(--fs-sm); font-weight: 650; color: var(--ink-2); background: var(--surface-2); }
+thead th { border-bottom-color: var(--line-strong); }
+caption { padding-bottom: var(--s2); text-align: left; font-weight: 650; }
+
+/* Wide tables scroll sideways on a phone instead of squashing. */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.table-scroll > table { margin: 0; }
+
+/* ---------- Check-in QR code ---------- */
+
+/* Big enough to scan from a few steps away, but never wider than the screen. */
 .qr {
   display: block;
   width: 100%;
   max-width: 16rem;
   height: auto;
+  background: #fff;
+  border-radius: var(--radius-sm);
 }
 
-/* The network picture, on the results and compare screens. */
+/* ---------- The network picture (results and compare) ---------- */
+
 .picture {
   display: block;
   width: 100%;
@@ -383,209 +967,253 @@ td {
   padding: 0 1.5rem;
 }
 
-.picture .link {
-  stroke: var(--link);
-  stroke-width: 0.5;
-}
+.picture .link { stroke: var(--edge); stroke-width: 0.45; }
+.picture .link.highlight { stroke: var(--edge-new); stroke-width: 1.1; }
+.picture .dot { stroke: var(--surface); stroke-width: 0.6; }
+.picture .dot.connected { fill: var(--dot-connected); }
+.picture .dot.isolate { fill: var(--dot-isolate); }
 
-.picture .link.highlight {
-  stroke: var(--highlight);
-  stroke-width: 1.2;
-}
-
-.picture .dot {
-  stroke: var(--card);
-  stroke-width: 0.6;
-}
-
-.picture .dot.connected {
-  fill: var(--primary);
-}
-
-.picture .dot.isolate {
-  fill: var(--isolate);
-}
-
-/* Hollow, so it looks different by shape as well as color. */
-.picture .dot.unknown {
-  fill: var(--card);
-  stroke: var(--unknown);
-  stroke-width: 0.8;
-}
+/* Hollow, so it looks different by shape as well as colour. */
+.picture .dot.unknown { fill: var(--surface); stroke: var(--dot-unknown); stroke-width: 0.8; }
 
 /* Kids in a new connection, on the compare screen. A bit thicker than the
    white border, so it shows on small dots. */
-.picture .dot.new {
-  stroke: var(--highlight);
-  stroke-width: 0.8;
-}
+.picture .dot.new { stroke: var(--edge-new); stroke-width: 0.8; }
 
 /* The white outline keeps a name readable where it crosses a line. */
 .picture .name {
+  font-family: var(--font);
   font-size: 3px;
-  fill: var(--text);
-  stroke: var(--card);
+  font-weight: 600;
+  fill: var(--ink-2);
+  stroke: var(--surface);
   stroke-width: 0.8;
   paint-order: stroke;
 }
 
 .picture-key {
-  list-style: none;
-  padding: 0;
-  margin: 0.75rem 0 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem 1.25rem;
-  color: var(--muted);
-  font-size: 0.9rem;
+  gap: 6px 16px;
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
 }
 
-.picture-key li {
+.picture-key li { display: inline-flex; align-items: center; gap: 6px; }
+
+.swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.swatch.connected { background: var(--dot-connected); }
+.swatch.isolate { background: var(--dot-isolate); }
+.swatch.unknown { border: 2px solid var(--dot-unknown); background: var(--surface); }
+.swatch.highlight { width: 1.2rem; height: 3px; border-radius: 2px; background: var(--edge-new); }
+
+/* ---------- Results, report and compare ---------- */
+
+.question-result { padding: var(--s4) 0; border-top: 1px solid var(--line); }
+.question-result h3 { margin-top: 0; }
+
+.counts { list-style: none; padding: 0; margin: var(--s2) 0; }
+
+.counts li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 14rem) 1fr 2.5rem;
+  gap: var(--s2) var(--s3);
+  align-items: center;
+  margin: 0.25rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar { height: 12px; min-width: 2px; border-radius: var(--pill); background: var(--primary); }
+
+.learning-answers li { white-space: pre-wrap; }
+
+.overview-text { white-space: pre-line; }
+.overview-note { font-size: var(--fs-sm); color: var(--muted); }
+
+/* Two dropdowns, then two pictures, side by side on the compare screen. */
+.pickers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-bottom: var(--s4); }
+.picture-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+.picture-pair h2 { margin-top: 0; text-align: center; }
+
+/* ---------- Loading and empty ---------- */
+
+.loading { display: flex; align-items: center; gap: var(--s3); color: var(--muted); }
+
+.loading::before {
+  content: "";
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2.5px solid var(--primary-soft-2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Nothing here yet: the mark, a line saying why, and the next step. */
+.empty { padding: var(--s6) var(--s4); text-align: center; color: var(--ink-2); }
+
+.empty::before {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--s2);
+  background: url("favicon.svg") center / contain no-repeat;
+}
+
+.empty p { max-width: 28rem; margin: 6px auto var(--s4); color: var(--muted); }
+.empty .actions { justify-content: center; }
+
+.skeleton {
+  min-height: 1rem;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #ecebe6 25%, #f4f3ef 50%, #ecebe6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ---------- Tips sheet ---------- */
+
+/* The padding is on the box inside, so that a tap on the sheet never counts
+   as a tap on the dimmed area around it. */
+dialog.tips {
+  width: min(36rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: min(46rem, calc(100% - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+  overscroll-behavior: contain;
+}
+
+dialog.tips[open] { animation: sheet-in var(--slow) var(--ease); }
+dialog.tips::backdrop { background: rgb(24 33 47 / 0.45); }
+
+/* The page behind doesn't scroll while the sheet is open. */
+html:has(dialog.tips[open]) { overflow: hidden; }
+
+dialog.tips > div { padding: var(--s5) var(--s5) 0; }
+
+dialog.tips h2 {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--s3);
+  margin: 0 0 var(--s4);
+  font-size: var(--fs-xl);
 }
 
-.overview-text {
-  white-space: pre-line;
-}
-
-.overview-note {
-  font-size: 0.85rem;
-}
-
-.swatch {
-  display: inline-block;
-  width: 0.8rem;
-  height: 0.8rem;
+dialog.tips h2::before {
+  content: "";
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
+  background: var(--primary-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z'/%3E%3C/svg%3E") center / 1.25rem no-repeat;
 }
 
-.swatch.connected {
-  background: var(--primary);
+dialog.tips ol, dialog.tips ul { padding-left: 1.25rem; }
+dialog.tips li { margin-bottom: var(--s2); }
+dialog.tips li::marker { color: var(--primary-dark); font-weight: 700; }
+
+/* Close stays in reach at the bottom of a long sheet. */
+dialog.tips form[method="dialog"] {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--s4) calc(-1 * var(--s5)) 0;
+  padding: var(--s3) var(--s5) calc(var(--s3) + env(safe-area-inset-bottom));
+  background: rgb(255 255 255 / 0.96);
+  border-top: 1px solid var(--line);
 }
 
-.swatch.isolate {
-  background: var(--isolate);
+dialog.tips form[method="dialog"] button {
+  background: var(--surface);
+  border-color: var(--primary-soft-2);
+  color: var(--primary-dark);
+  box-shadow: var(--shadow-1);
 }
 
-.swatch.unknown {
-  border: 2px solid var(--unknown);
-}
+dialog.tips form[method="dialog"] button:hover { background: var(--primary-soft); border-color: var(--primary); }
 
-.swatch.highlight {
-  width: 1.2rem;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--highlight);
-}
+@keyframes sheet-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
 
-/* Compare screen */
-.pickers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
+/* Numbered steps with a little space between them, for the welcome screen. */
+ol.steps li { margin-bottom: var(--s2); }
 
-.picture-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
+/* ---------- Phones ---------- */
 
-.picture-pair h2 {
-  margin-top: 0;
-  text-align: center;
-}
-
-/* On a phone the pictures would be too small side by side, and the
-   dropdowns would cut off the dates. */
 @media (max-width: 40rem) {
+  header.top { min-height: 56px; padding: var(--s1) var(--s3); gap: 2px; }
+  header.top .leader { margin-left: var(--s1); padding-left: var(--s2); gap: var(--s1); }
+  /* Too long for a phone, so only screen readers get the email; the
+     first letter shows instead. */
+  header.top .leader-email {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  header.top .leader button.plain { padding: 0 var(--s2); }
+
+  main { padding: var(--s4) var(--s4) var(--s6); }
+  h1 { font-size: 1.625rem; }
+  .card { padding: var(--s4); }
+  .stat { padding: var(--s3) var(--s4); }
+  .stat .value { font-size: var(--fs-2xl); }
+  .dist li { grid-template-columns: minmax(0, 1fr) 4.5rem; }
+  .dist li .track { grid-column: 1 / -1; grid-row: 2; }
+  .page-head .actions { width: 100%; }
+
+  /* The tips come up from the bottom, like a phone's own sheets. */
+  dialog.tips {
+    width: 100%;
+    max-height: 88vh;
+    max-height: 88dvh;
+    margin: auto 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  dialog.tips[open] { animation-name: sheet-up; }
+  dialog.tips > div { padding: var(--s5) var(--s4) 0; }
+  dialog.tips form[method="dialog"] { margin: var(--s4) calc(-1 * var(--s4)) 0; padding-left: var(--s4); padding-right: var(--s4); }
+  dialog.tips form[method="dialog"] button { width: 100%; }
+
+  /* On a phone the pictures would be too small side by side, and the
+     dropdowns would cut off the dates. */
   .picture-pair,
   .pickers {
     grid-template-columns: 1fr;
   }
 }
 
-/* Group settings, the start form and the report (next-steps for trials). */
-h3 {
-  font-size: 1rem;
-  margin: 1.25rem 0 0.25rem;
+/* On the narrowest phones only the mark shows, so every icon stays 44px.
+   The name is still there for screen readers. */
+@media (max-width: 24rem) {
+  header.top > a:first-child { justify-content: center; min-width: var(--tap); gap: 0; font-size: 0; }
 }
 
-fieldset.choice-list {
-  border: none;
-  padding: 0;
-  margin: 0;
+@media (min-width: 60rem) {
+  .bottom-bar.phone-only { display: none; }
 }
 
-fieldset.choice-list label.checkbox {
-  align-items: flex-start;
-}
-
-fieldset.choice-list input {
-  margin-top: 0.3rem;
-}
-
-fieldset.choice-list .field-hint {
-  display: block;
-  margin: 0.1rem 0 0;
-}
-
-/* Every result says what kind of question it comes from. */
-.kind {
-  display: inline-block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  margin-right: 0.4rem;
-  vertical-align: middle;
-}
-
-.kind-interaction { background: var(--primary-soft); color: var(--primary-dark); }
-.kind-belonging { background: #dcfce7; color: #166534; }
-.kind-learning { background: var(--warning-soft); color: var(--warning); }
-.kind-feedback { background: #f3e8ff; color: #6b21a8; }
-.kind-context { background: var(--background); color: var(--muted); }
-
-.question-result {
-  border-top: 1px solid var(--line);
-  padding: 0.75rem 0;
-}
-
-.question-result h3 {
-  margin-top: 0;
-}
-
-.counts {
-  list-style: none;
-  padding: 0;
-  margin: 0.5rem 0;
-}
-
-.counts li {
-  display: grid;
-  grid-template-columns: minmax(7rem, 14rem) 1fr 2.5rem;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0.2rem 0;
-}
-
-.bar {
-  height: 0.7rem;
-  min-width: 2px;
-  border-radius: 4px;
-  background: var(--primary);
-}
-
-.learning-answers li {
-  white-space: pre-wrap;
-}
+/* ---------- Print ---------- */
 
 /* The report prints as a clean page, without buttons or forms. */
 @media print {
@@ -593,18 +1221,30 @@ fieldset.choice-list .field-hint {
   .no-print,
   .actions,
   .ai-overview,
+  .bottom-bar,
+  .toast,
   button {
     display: none !important;
   }
 
-  body {
-    background: white;
+  body { background: #fff; }
+  main { max-width: none; padding: 0; }
+
+  .card,
+  .stat {
+    box-shadow: none;
+    break-inside: avoid;
   }
 
-  .card {
-    break-inside: avoid;
-    box-shadow: none;
+  h2, h3 { break-after: avoid; }
+
+  /* Keep the colours that carry meaning: bars, badges and tracks. */
+  .bar, .kind, .chip, .meter, .progress, .dist .track, .scale .bar-v {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
+
+  .kind { border: 1px solid currentColor; }
 
   textarea {
     border: none;
@@ -613,7 +1253,693 @@ fieldset.choice-list .field-hint {
   }
 }
 
-/* Wide tables scroll sideways on a phone instead of squashing. */
-.table-scroll {
-  overflow-x: auto;
+/* ---------- Screens ----------
+   One section per screen, so screen work can happen side by side without
+   changing the same lines. Start each selector with the screen's body class
+   (see the top of this file). */
+
+/* == screen: welcome == */
+/* A hero with the mark, four steps, the three kinds and a privacy note. One
+   column on phones; the steps and kinds spread out on wider screens. */
+body.screen-welcome {
+  background:
+    radial-gradient(60rem 32rem at 0% -10%, var(--primary-soft) 0, transparent 60%),
+    radial-gradient(48rem 30rem at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0, transparent 60%),
+    var(--bg);
+  background-repeat: no-repeat;
 }
+body.screen-welcome main { max-width: 68rem; }
+body.screen-welcome .hero { display: grid; gap: var(--s6); align-items: center; padding: var(--s4) 0 var(--s5); }
+body.screen-welcome .hero-mark { display: block; width: 56px; height: 56px; }
+body.screen-welcome .eyebrow {
+  margin: var(--s4) 0 var(--s2);
+  color: var(--primary-dark);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+body.screen-welcome .hero h1 { max-width: 15ch; margin: 0 0 var(--s4); font-size: clamp(2.125rem, 7vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; }
+body.screen-welcome .lead { max-width: 36rem; margin: 0 0 var(--s5); color: var(--ink-2); font-size: var(--fs-lg); }
+body.screen-welcome .hero .actions { margin: 0 0 var(--s3); }
+body.screen-welcome .hero .small { margin: 0; }
+body.screen-welcome .hero-art { display: none; }
+body.screen-welcome .hero-art .soft-me { fill: var(--primary-soft); }
+body.screen-welcome .hero-art .soft-group { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+body.screen-welcome .hero-art .edges { stroke: var(--edge); stroke-width: 3; stroke-linecap: round; }
+body.screen-welcome .hero-art .edges .new { stroke: var(--edge-new); stroke-dasharray: 7 7; }
+body.screen-welcome .hero-art .dots { fill: var(--dot-connected); stroke: var(--surface); stroke-width: 4; }
+@media (min-width: 60rem) {
+  body.screen-welcome .hero { grid-template-columns: 1.15fr 0.85fr; padding: var(--s6) 0; }
+  body.screen-welcome .hero-art { display: block; width: 100%; max-width: 26rem; justify-self: end; }
+}
+
+/* How a session works: numbered steps, each with an icon. */
+body.screen-welcome ol.how { counter-reset: step; display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+body.screen-welcome ol.how > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--s4);
+  align-content: start;
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+body.screen-welcome .how-icon {
+  position: relative;
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+body.screen-welcome :is(.how-icon, .privacy-icon) svg {
+  width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+/* The step number, on the corner of the icon. The list already says it to
+   screen readers, so it isn't read twice. */
+body.screen-welcome .how-icon::after {
+  content: counter(step);
+  content: counter(step) / "";
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+body.screen-welcome ol.how h3 { margin: 2px 0 var(--s1); font-size: var(--fs-md); }
+body.screen-welcome ol.how p { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+@media (min-width: 44rem) {
+  body.screen-welcome ol.how { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 64rem) {
+  body.screen-welcome ol.how { grid-template-columns: repeat(4, 1fr); gap: var(--s4); }
+  body.screen-welcome ol.how > li { grid-template-columns: 1fr; padding: var(--s5); }
+  body.screen-welcome .how-icon { grid-row: auto; margin-bottom: var(--s4); }
+}
+
+/* What you'll see: one card per kind, each with its badge and colour. */
+body.screen-welcome .kind-cards { display: grid; gap: var(--s3); }
+body.screen-welcome .kind-card { margin: 0; border-top: 4px solid var(--tone); }
+body.screen-welcome .kind-card.is-interaction { --tone: var(--interaction-solid); }
+body.screen-welcome .kind-card.is-belonging { --tone: var(--belonging-solid); }
+body.screen-welcome .kind-card.is-learning { --tone: var(--learning-solid); }
+body.screen-welcome .kind-card h3 { margin: var(--s3) 0 var(--s1); }
+body.screen-welcome .kind-card p { color: var(--ink-2); }
+body.screen-welcome .never {
+  margin: var(--s4) 0 0;
+  padding: var(--s3) var(--s4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+body.screen-welcome .never strong { color: var(--ink); }
+@media (min-width: 44rem) {
+  body.screen-welcome .kind-cards { grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
+}
+
+body.screen-welcome .privacy-card { display: flex; gap: var(--s4); align-items: flex-start; margin-top: var(--s6); }
+body.screen-welcome .privacy-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--success-bg);
+  color: var(--success);
+}
+body.screen-welcome .privacy-card h2 { margin: 0 0 var(--s2); font-size: var(--fs-lg); }
+body.screen-welcome .privacy-card p { margin: 0 0 var(--s2); color: var(--ink-2); }
+body.screen-welcome .privacy-card p:last-child { margin: 0; }
+body.screen-welcome .privacy-card a { font-weight: 650; }
+/* == end == */
+
+/* == screen: signin == */
+/* Sign-in and invite: one centred card on a soft background. The privacy
+   page shares this section: a plain document, at a width that's easy to read. */
+body:is(.screen-signin, .screen-invite) {
+  background:
+    radial-gradient(60rem 30rem at 10% -10%, var(--primary-soft) 0, transparent 60%),
+    radial-gradient(50rem 30rem at 110% 110%, color-mix(in srgb, var(--accent) 14%, transparent) 0, transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body:is(.screen-signin, .screen-invite) main {
+  width: min(27rem, calc(100% - 2rem));
+  margin: var(--s6) auto var(--s4);
+  padding: var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+body:is(.screen-signin, .screen-invite) main > :first-child { margin-top: 0; }
+body:is(.screen-signin, .screen-invite) h1 { margin-bottom: var(--s2); }
+body:is(.screen-signin, .screen-invite) h1:focus { outline: none; }
+body:is(.screen-signin, .screen-invite) .lead { margin: 0 0 var(--s5); }
+body.screen-signin .segmented { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: 0 0 var(--s5); }
+body.screen-signin .segmented [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
+body.screen-signin .field-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: 6px; }
+body.screen-signin .field-top label { margin: 0; }
+body.screen-signin .field-top button.plain { min-height: 0; padding: var(--s1) 0; }
+body.screen-signin .field input { min-height: 48px; }
+body.screen-signin .field-problem { margin: 6px 0 0; color: var(--danger); font-size: var(--fs-sm); font-weight: 600; }
+body.screen-signin .pw-wrap { position: relative; }
+body.screen-signin .pw-wrap input { padding-right: 3.25rem; }
+body.screen-signin .pw-wrap .reveal {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+body.screen-signin .pw-wrap .reveal[aria-pressed="true"] { color: var(--primary-dark); background: var(--primary-soft); }
+body.screen-signin form button[type="submit"] { margin-top: var(--s2); }
+body.screen-signin .or { display: flex; align-items: center; gap: var(--s3); margin: var(--s5) 0; color: var(--muted); font-size: var(--fs-sm); }
+body.screen-signin .or::before, body.screen-signin .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+body.screen-signin button.google { align-items: center; gap: 10px; background: var(--surface); border-color: var(--line-strong); color: var(--ink); box-shadow: var(--shadow-1); }
+body.screen-signin button.google:hover { background: var(--surface-2); border-color: var(--control); color: var(--ink); }
+body.screen-signin .footnote { margin: var(--s5) 0 0; text-align: center; }
+body.screen-signin button.quiet.block { margin-top: var(--s3); }
+body.screen-invite .invite-mark { display: block; width: 56px; height: 56px; margin-bottom: var(--s4); }
+body.screen-invite .joining-as { margin: 0 0 var(--s4); padding: var(--s3) var(--s4); border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); overflow-wrap: anywhere; }
+body.screen-invite .invite-more { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin-top: var(--s3); }
+@media (max-width: 40rem) {
+  body:is(.screen-signin, .screen-invite) main { margin-top: var(--s4); padding: var(--s5); }
+}
+
+body.screen-privacy main { max-width: calc(70ch + 2 * var(--s6) + 2 * var(--s5)); }
+body.screen-privacy .doc {
+  padding: var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  line-height: 1.65;
+}
+body.screen-privacy .doc > :first-child { margin-top: 0; }
+body.screen-privacy .doc h1 { margin-bottom: var(--s1); font-size: var(--fs-3xl); }
+body.screen-privacy .doc h1 + .muted { margin-top: 0; font-size: var(--fs-sm); }
+body.screen-privacy .doc h2 { margin: var(--s6) 0 var(--s2); padding-top: var(--s5); border-top: 1px solid var(--line); font-size: var(--fs-lg); }
+body.screen-privacy .doc ul { padding-left: 1.25rem; }
+body.screen-privacy .doc li + li { margin-top: var(--s2); }
+@media (max-width: 40rem) {
+  body.screen-privacy main { padding: var(--s4) var(--s3) var(--s6); }
+  body.screen-privacy .doc { padding: var(--s5); }
+  body.screen-privacy .doc h1 { font-size: var(--fs-2xl); }
+}
+/* == end == */
+
+/* == screen: groups == */
+
+body.screen-groups .page-head .meta { margin: var(--s1) 0 0; }
+
+/* The cards, and the new group form next to them while it's open. */
+body.screen-groups .groups-page { display: grid; gap: var(--s5); align-items: start; }
+body.screen-groups .groups-page > .card { margin: 0; }
+
+body.screen-groups .group-cards {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body.screen-groups .group-cards .card { height: 100%; margin: 0; }
+body.screen-groups .group-cards h2 { margin: 0 0 var(--s1); font-size: var(--fs-lg); }
+body.screen-groups .group-cards p { margin: 0; font-size: var(--fs-sm); }
+body.screen-groups .group-cards .chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+body.screen-groups .chip { white-space: normal; }
+
+body.screen-groups .new-group .card-head { justify-content: space-between; flex-wrap: nowrap; }
+body.screen-groups .new-group > label:first-of-type { margin-top: 0; }
+body.screen-groups .new-group h3 { margin: var(--s5) 0 var(--s2); font-size: var(--fs-md); }
+body.screen-groups .field-row { display: grid; gap: 0 var(--s4); }
+
+@media (min-width: 36rem) {
+  body.screen-groups .field-row { grid-template-columns: 1fr 1fr; }
+}
+
+@media (min-width: 60rem) {
+  body.screen-groups .groups-page.adding { grid-template-columns: minmax(0, 1fr) 24rem; }
+  body.screen-groups .groups-page.adding > .new-group { grid-column: 2; grid-row: 1; }
+  body.screen-groups .groups-page.adding > :not(.new-group) { grid-column: 1; grid-row: 1; }
+}
+
+/* == end == */
+
+/* == screen: group == */
+
+/* "‹ All groups" above the title. */
+body.screen-group .crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+body.screen-group .crumb::before { content: "‹"; font-size: 1.35rem; line-height: 1; }
+body.screen-group .crumb:hover { color: var(--primary-dark); text-decoration: underline; }
+
+body.screen-group .page-head .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: var(--s2) 0 0; }
+body.screen-group .chip { white-space: normal; }
+body.screen-group .stack > .card { margin: 0; }
+body.screen-group .stack > .card + .card { margin-top: var(--s5); }
+body.screen-group .card-head .count { color: var(--muted); font-weight: 650; }
+
+/* The round badge with a kid's or leader's first letter. */
+body.screen-group main .avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: var(--fs-xs);
+  font-weight: 750;
+}
+
+/* Sessions: number tile, name and date, then how many checked in. */
+body.screen-group .sessions ul.list > li > a { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+body.screen-group .sessions ul.list > li > a:hover { text-decoration: none; }
+body.screen-group .sessions ul.list > li > a:hover strong { color: var(--primary-dark); text-decoration: underline; }
+
+body.screen-group .tile,
+body.screen-group .plus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 750;
+}
+
+body.screen-group .plus { font-size: 1.35rem; }
+body.screen-group .what { display: flex; flex: 1; flex-direction: column; min-width: 9rem; }
+body.screen-group .what .muted { font-size: var(--fs-sm); font-weight: 500; }
+
+/* The start card: the short fields, then the folded parts. */
+body.screen-group .start .card-head { flex-wrap: nowrap; align-items: flex-start; }
+body.screen-group .start .card-head h2 { margin: 0; }
+body.screen-group .start .card-head p { margin: 2px 0 0; }
+body.screen-group .field-row label { margin-top: 0; }
+body.screen-group .field-row { display: grid; gap: var(--s4); }
+body.screen-group .start > details.disclose:first-of-type { margin-top: var(--s4); }
+body.screen-group .start details .body > label:first-child { margin-top: 0; }
+body.screen-group .start summary { flex-wrap: wrap; column-gap: var(--s2); padding-top: var(--s2); padding-bottom: var(--s2); }
+
+@media (min-width: 36rem) {
+  body.screen-group .field-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* Kids: add box on top, then each kid as a chip (name to edit, × to remove). */
+body.screen-group .add-kid label { margin-top: 0; }
+body.screen-group .input-group { display: flex; gap: var(--s2); }
+body.screen-group .input-group input { flex: 1; min-width: 0; }
+body.screen-group ul.list.kids { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+
+body.screen-group ul.list.kids > li {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--pill);
+  background: var(--surface);
+}
+
+body.screen-group ul.list.kids > li.editing { flex-basis: 100%; padding: var(--s3); border-radius: var(--radius-sm); }
+body.screen-group ul.list.kids > li.editing form { width: 100%; }
+
+body.screen-group .kid-name,
+body.screen-group .remove {
+  min-height: 2.5rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.screen-group .kid-name { display: inline-flex; align-items: center; gap: var(--s2); padding: 0 var(--s3) 0 6px; color: var(--ink); }
+body.screen-group .kid-name:hover { background: var(--primary-soft); color: var(--primary-dark); }
+body.screen-group .remove { width: 2.5rem; padding: 0; color: var(--muted); font-size: 1.15rem; }
+body.screen-group .remove:hover { background: var(--danger-bg); color: var(--danger); }
+body.screen-group .kid-name + .remove { margin-left: -6px; }
+
+@media (pointer: coarse) {
+  body.screen-group .kid-name, body.screen-group .remove { min-height: var(--tap); }
+  body.screen-group .remove { width: var(--tap); }
+}
+
+/* Leaders: badge, email (and "You"), role chip, Remove for the owner. */
+body.screen-group .leaders .person { display: flex; align-items: center; gap: var(--s2); }
+body.screen-group .leaders .person > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+body.screen-group .leaders .email { overflow-wrap: anywhere; font-size: var(--fs-sm); font-weight: 600; }
+body.screen-group .leaders .avatar { width: 2rem; height: 2rem; }
+body.screen-group .settings .kv { font-size: var(--fs-sm); }
+body.screen-group .settings .kv .field-hint { margin: 2px 0 0; }
+
+/* == end == */
+
+/* == screen: session == */
+
+body.screen-session .crumb { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+body.screen-session .crumb:hover { color: var(--primary-dark); text-decoration: underline; }
+body.screen-session .icon { flex: none; vertical-align: -0.2em; }
+body.screen-session :is(button, .button) .icon { margin-right: 6px; }
+body.screen-session .eyebrow { margin: 0 0 var(--s1); font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+body.screen-session .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+body.screen-session .page-head .note { margin: var(--s2) 0 0; color: var(--ink-2); }
+body.screen-session .live-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+/* Who's here, then check in, then results. */
+body.screen-session .stepper { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s5); padding: 0; list-style: none; }
+body.screen-session .stepper li { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); font-weight: 650; color: var(--ink-2); white-space: nowrap; }
+body.screen-session .stepper .n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--context-bg); color: var(--context); font-size: var(--fs-sm); }
+body.screen-session .stepper .n .icon { width: 16px; height: 16px; }
+body.screen-session .stepper li.done .n { background: var(--success-bg); color: var(--success); }
+body.screen-session .stepper li.now { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+body.screen-session .stepper li.now .n { background: var(--primary); color: #fff; }
+
+/* One column on phones; on a big screen the QR code stays in view on the right. */
+body.screen-session .live { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+body.screen-session .live > * { min-width: 0; margin: 0; }
+
+body.screen-session .big-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 0 0 var(--s3); }
+body.screen-session .big-count b { font-size: var(--fs-3xl); font-weight: 750; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+body.screen-session .big-count span { color: var(--ink-2); font-weight: 600; }
+body.screen-session .progress.lg { height: 14px; }
+body.screen-session .people-title { margin: var(--s5) 0 var(--s2); font-size: var(--fs-sm); font-weight: 650; color: var(--ink-2); }
+body.screen-session .people { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+body.screen-session .person { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface-2); font-size: var(--fs-sm); font-weight: 600; }
+body.screen-session .person .avatar { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); font-size: 11px; font-weight: 700; }
+body.screen-session .person.done { border-color: var(--success-line); background: var(--success-bg); color: var(--success); }
+body.screen-session .person.done .avatar { background: transparent; color: var(--success); }
+body.screen-session .warning > p { margin: 0 0 var(--s2); }
+
+body.screen-session .qr-card { text-align: center; }
+body.screen-session .qr-card > h2 { margin-bottom: var(--s1); }
+body.screen-session .qr-card > p.muted { margin-top: 0; }
+body.screen-session .qr-frame { display: inline-block; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-1); }
+body.screen-session .qr-frame .qr { width: min(17rem, 64vw); max-width: none; }
+body.screen-session .qr-card .actions { justify-content: center; }
+body.screen-session .qr-card label { text-align: left; font-size: var(--fs-sm); }
+body.screen-session .link-box { display: flex; align-items: center; gap: var(--s2); padding: 4px 4px 4px 14px; border: 1.5px solid var(--line-strong); border-radius: var(--pill); background: var(--surface-2); }
+body.screen-session .link-box input { flex: 1; min-width: 0; min-height: 36px; padding: 0; border: 0; background: transparent; font-size: var(--fs-sm); color: var(--ink-2); text-overflow: ellipsis; }
+body.screen-session .link-box button { flex: none; border-radius: var(--pill); }
+body.screen-session .qr-card p[role="status"]:empty { display: none; }
+body.screen-session .this-device { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
+body.screen-session .this-device p { margin: 4px 0 0; }
+
+body.screen-session .card-head .count { color: var(--muted); font-weight: 600; }
+body.screen-session .name-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--s2); }
+body.screen-session .name-grid label.checkbox { gap: 10px; padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; color: var(--ink-2); }
+body.screen-session .name-grid label.checkbox:hover { border-color: var(--control); }
+body.screen-session .name-grid label.checkbox:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--ink); }
+body.screen-session .name-grid span { min-width: 0; overflow-wrap: anywhere; }
+body.screen-session .headcount { display: flex; gap: var(--s2); max-width: 20rem; }
+body.screen-session .headcount input { flex: 1; }
+body.screen-session details.disclose .body > :first-child { margin-top: 0; }
+body.screen-session details.disclose .list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+
+/* The QR code on its own, as big as the screen allows, for a projector. */
+body.screen-session dialog.qr-full { width: 100vw; max-width: none; height: 100vh; max-height: none; margin: 0; padding: var(--s5); border: 0; background: #fff; text-align: center; }
+body.screen-session dialog.qr-full[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); }
+body.screen-session dialog.qr-full h2 { margin: 0; font-size: clamp(1.75rem, 4vw, 3rem); }
+body.screen-session dialog.qr-full p { margin: 0; color: var(--ink-2); font-size: var(--fs-lg); }
+body.screen-session dialog.qr-full .qr { width: min(100vh - 15rem, 92vw); max-width: none; }
+
+@media (min-width: 60rem) {
+  body.screen-session .live { grid-template-columns: minmax(0, 1fr) 24rem; }
+  body.screen-session .live > * { grid-column: 1; }
+  body.screen-session .live > .qr-card { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 80px; }
+}
+
+@media (max-width: 59.99rem) {
+  body.screen-session .page-head .desk-only { display: none; }
+}
+
+@media (max-width: 40rem) {
+  body.screen-session .stepper { flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
+  body.screen-session .stepper li { gap: 6px; padding: 4px 10px 4px 4px; font-size: var(--fs-sm); }
+  body.screen-session .stepper .n { width: 24px; height: 24px; }
+  body.screen-session .step-count { display: none; }
+}
+
+/* == end == */
+
+/* == screen: checkin == */
+/* The kids' check-in keeps its own styles in checkin.html's <style>. */
+/* == end == */
+
+/* == screen: results == */
+
+body.screen-results .crumb,
+body.screen-report .crumb { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+body.screen-results .crumb::before,
+body.screen-report .crumb::before { content: "‹"; content: "‹" / ""; font-size: 1.4em; line-height: 1; }
+body.screen-results .crumb:hover,
+body.screen-report .crumb:hover { color: var(--primary-dark); }
+body.screen-results .eyebrow,
+body.screen-report .eyebrow { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: 650; color: var(--muted); }
+
+body.screen-results .meta { display: flex; flex-wrap: wrap; gap: 4px 0; margin: var(--s2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+body.screen-results .meta span + span::before { content: "·"; content: "·" / ""; margin: 0 8px; color: var(--muted); }
+
+body.screen-results .jump { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s4); }
+body.screen-results .jump a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+body.screen-results .jump a:hover { border-color: var(--primary); color: var(--primary-dark); }
+
+/* The AI overview (ui/overview.js) as a slim banner: title and button on
+   one line, the explanation and its note underneath. */
+body.screen-results .ai-overview { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s4); align-items: center; padding: var(--s3) var(--s5); background: var(--surface-2); box-shadow: none; }
+body.screen-results .ai-overview > h2 { grid-column: 1; margin: 0; font-size: var(--fs-md); }
+body.screen-results .ai-overview > p.muted:not(.overview-note) { grid-column: 1; margin: 0; font-size: var(--fs-sm); }
+body.screen-results .ai-overview > button { grid-column: 2; grid-row: 1 / span 2; }
+body.screen-results .ai-overview > .overview-text,
+body.screen-results .ai-overview > .overview-note { grid-column: 1 / -1; margin: 0; }
+body.screen-results .ai-overview > .overview-text:not(:empty) { margin-top: var(--s3); }
+
+body.screen-results .section-title,
+body.screen-report .section-title { margin: var(--s6) 0 var(--s3); }
+body.screen-results .section-title h2,
+body.screen-report .section-title h2 { margin: 0; }
+body.screen-results .section-title p,
+body.screen-report .section-title p { margin: 4px 0 0; color: var(--muted); }
+
+body.screen-results .stats.three,
+body.screen-report .stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body.screen-results .stats.two { grid-template-columns: 1fr 1fr; margin: 0; }
+body.screen-results .stat .value small { font-size: var(--fs-md); font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+body.screen-results .stat .label { display: flex; align-items: center; gap: 6px; }
+
+body.screen-results .picture-card .picture { max-width: 40rem; }
+body.screen-results .lock { display: flex; width: fit-content; margin: var(--s3) auto 0; white-space: normal; }
+body.screen-results .lock::before { content: ""; width: 9px; height: 7px; margin-top: 3px; border-radius: 2px; background: currentColor; box-shadow: 0 -4px 0 -1px var(--surface-2), 0 -5px 0 0 currentColor; }
+
+body.screen-results .measure + .measure { margin-top: var(--s5); }
+body.screen-results .split { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); font-size: var(--fs-sm); font-weight: 600; }
+body.screen-results .split b { font-size: var(--fs-lg); }
+body.screen-results .meter.pin { background: var(--context-bg); }
+
+body.screen-results .rating-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: var(--s4) 0 0; }
+body.screen-results .rating-head .big { font-size: var(--fs-3xl); font-weight: 750; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+body.screen-results .rating .card-head { flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; margin-bottom: 0; }
+body.screen-results .rating .card-head p { margin: 2px 0 0; }
+body.screen-results ul.scale { padding: 0; list-style: none; margin-bottom: 0; }
+body.screen-results .scale .col { position: relative; grid-template-rows: auto 64px auto; }
+body.screen-results .chip.ok::before,
+body.screen-report .chip.ok::before { content: "✓"; content: "✓" / ""; }
+
+body.screen-results #check-on { margin-top: var(--s6); }
+body.screen-results #check-on .alert { margin-top: 0; }
+body.screen-results #check-on .sub { display: block; font-size: var(--fs-sm); color: var(--muted); }
+body.screen-results #check-on .swatch { width: 9px; height: 9px; }
+
+body.screen-results .pager { display: flex; justify-content: space-between; gap: var(--s3); margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--line); }
+
+@media (max-width: 40rem) {
+  body.screen-results .stats.three,
+  body.screen-report .stats.three { gap: var(--s2); }
+  body.screen-results .stats.three .stat,
+  body.screen-report .stats.three .stat { padding: var(--s3); }
+  body.screen-results .stats.three .stat .value,
+  body.screen-report .stats.three .stat .value { font-size: var(--fs-xl); }
+  body.screen-results .stats.three .stat .value small { display: block; font-size: var(--fs-xs); }
+  body.screen-results .stats.three .stat .label,
+  body.screen-results .stats.three .stat .note,
+  body.screen-report .stats.three .stat .label { font-size: var(--fs-xs); }
+  body.screen-results .ai-overview { grid-template-columns: 1fr; }
+  body.screen-results .ai-overview > button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: var(--s2); }
+}
+
+/* == end == */
+
+/* == screen: report == */
+
+body.screen-report .page-head .actions { flex-wrap: wrap; }
+body.screen-report .page-head + p { margin-top: calc(-1 * var(--s3)); }
+body.screen-report .kv { margin-bottom: var(--s2); }
+body.screen-report table.asked { width: 100%; font-size: var(--fs-sm); }
+body.screen-report table.asked td:first-child { width: 10.5rem; }
+
+/* Each kind's card has its colour down the left edge. */
+body.screen-report .kind-section { border-left: 4px solid var(--interaction-solid); }
+body.screen-report .kind-section.belonging { border-left-color: var(--belonging-solid); }
+body.screen-report .kind-section.learning { border-left-color: var(--learning-solid); }
+body.screen-report .kind-section.feedback { border-left-color: var(--feedback-solid); }
+body.screen-report .kind-section.context { border-left-color: var(--context-solid); }
+body.screen-report .kind-section .section-title { margin-top: 0; }
+body.screen-report .network .stats { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+body.screen-report .network .stat { padding: var(--s3) var(--s4); box-shadow: none; background: var(--surface-2); }
+body.screen-report .network .stat .value { font-size: var(--fs-2xl); }
+body.screen-report .picture-wrap { margin: var(--s4) 0; }
+
+body.screen-report .question-result { padding: var(--s5) 0 var(--s2); }
+body.screen-report .question-result h3 { margin-bottom: 6px; }
+body.screen-report .question-result .chip { white-space: normal; }
+body.screen-report .counts-line { margin: var(--s3) 0 0; }
+
+/* Learning answers as short quotes. */
+body.screen-report ul.learning-answers { display: grid; gap: var(--s2); margin: var(--s3) 0; padding: 0; list-style: none; }
+body.screen-report ul.learning-answers li { padding: var(--s3) var(--s4); border-left: 3px solid var(--learning-solid); border-radius: var(--radius-sm); background: var(--surface-2); }
+
+@media (max-width: 40rem) {
+  body.screen-report .dist li { grid-template-columns: minmax(5.5rem, 8rem) 1fr 5.5rem; gap: var(--s2); }
+  body.screen-report table.asked td:first-child { width: 7.5rem; }
+}
+
+@media print {
+  body.screen-report .crumb,
+  body.screen-report .page-head + p { display: none; }
+  body.screen-report .kind-section { break-inside: auto; }
+  body.screen-report .question-result,
+  body.screen-report .stats,
+  body.screen-report .picture-wrap,
+  body.screen-report table.asked tr { break-inside: avoid; }
+  body.screen-report .chip { border: 1px solid currentColor; }
+}
+
+/* == end == */
+
+/* == screen: compare == */
+
+/* The way back, the title, and each section's heading with its kind badge,
+   the same look as the results screen. */
+body.screen-compare .crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+body.screen-compare .crumb:hover { color: var(--primary-dark); }
+body.screen-compare .crumb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.screen-compare .page-head { margin: var(--s1) 0 var(--s4); }
+body.screen-compare .section-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: var(--s6) 0 var(--s3); }
+body.screen-compare .section-title h2 { margin: 0; }
+body.screen-compare .section-title p { flex-basis: 100%; margin: 0; color: var(--muted); }
+
+/* [Session 1 ▾] → [Session 2 ▾] as one bar. On a phone the dropdowns go
+   one above the other, so the dates aren't cut off. */
+body.screen-compare .compare-bar {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+
+body.screen-compare .compare-bar .pick { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+body.screen-compare .compare-bar label { flex: none; width: 3.25rem; margin: 0; }
+body.screen-compare .compare-bar select { flex: 1; min-width: 0; }
+body.screen-compare .compare-bar .arrow { display: none; }
+
+@media (min-width: 40rem) {
+  body.screen-compare .compare-bar { display: flex; align-items: center; gap: var(--s4); }
+  body.screen-compare .compare-bar .pick { flex: 1; }
+  body.screen-compare .compare-bar label { width: auto; }
+  body.screen-compare .compare-bar .arrow { display: block; color: var(--muted); font-size: var(--fs-xl); font-weight: 700; }
+}
+
+/* "Before you compare": one calm box with a short list. */
+body.screen-compare .before-compare p { margin: 0; }
+body.screen-compare .before-compare ul { margin: var(--s1) 0 0; padding-left: 1.1rem; font-weight: 400; color: var(--ink-2); }
+body.screen-compare .before-compare li + li { margin-top: var(--s1); }
+
+body.screen-compare .card > h2:first-child { margin-top: 0; }
+body.screen-compare .stat .label .swatch { margin-right: 6px; vertical-align: -1px; }
+
+/* The two pictures: one above the other, side by side from 60rem wide. */
+body.screen-compare .picture-pair { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+body.screen-compare .picture-pair figure { margin: 0; min-width: 0; }
+body.screen-compare .picture-pair figcaption { margin-bottom: var(--s2); text-align: center; font-weight: 650; color: var(--ink-2); }
+
+@media (min-width: 60rem) {
+  body.screen-compare .picture-pair { grid-template-columns: 1fr 1fr; }
+}
+
+/* How kids felt: the switch, then one row per question. */
+body.screen-compare .view-note { margin: var(--s2) 0 0; }
+body.screen-compare .rating-rows { margin: var(--s3) 0 0; padding: 0; list-style: none; }
+
+body.screen-compare .rating-row {
+  display: grid;
+  gap: var(--s2) var(--s4);
+  padding: var(--s4) 0;
+  border-top: 1px solid var(--line);
+}
+
+body.screen-compare .rating-row:last-child { padding-bottom: 0; }
+body.screen-compare .rating-name h3 { margin: 6px 0 2px; font-size: var(--fs-md); }
+body.screen-compare .rating-values { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+body.screen-compare .rating-value { display: flex; flex-direction: column; min-width: 4.5rem; }
+body.screen-compare .rating-value strong { font-size: var(--fs-xl); line-height: 1.2; }
+body.screen-compare .rating-values .arrow { color: var(--muted); font-size: var(--fs-lg); }
+body.screen-compare .rating-values .chip { font-size: var(--fs-sm); }
+body.screen-compare .rating-count { flex-basis: 100%; margin: 0; }
+body.screen-compare .rating-gap { margin: 0; }
+
+@media (min-width: 40rem) {
+  body.screen-compare .rating-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  body.screen-compare .rating-values { justify-content: flex-end; }
+  body.screen-compare .rating-count { text-align: right; }
+}
+
+/* == end == */

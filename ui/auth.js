@@ -33,7 +33,11 @@ function showLeader(leader) {
       showError(error);
     }
   }
-  header.firstElementChild.after(el("span", { className: "leader" },
+  // Goes last in the top bar, after the tips and help icons, so the Tab key
+  // moves through it in the order it's shown. On a phone the email is hidden
+  // and its first letter stands in for it.
+  header.append(el("span", { className: "leader" },
+    el("span", { className: "avatar", title: `Signed in as ${leader.email}`, "aria-hidden": "true" }, (leader.email ?? "?").charAt(0).toUpperCase()),
     el("span", { className: "leader-email", title: `Signed in as ${leader.email}` }, leader.email),
     el("button", { type: "button", className: "plain", onclick: leave }, "Sign out"),
   ));

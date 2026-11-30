@@ -7,31 +7,30 @@
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="screen-session">
   <header class="top"><a href="groups.html">Connected</a><a class="help" href="welcome.html" aria-label="About Connected" title="About Connected">?</a></header>
-  <main>
-    <h1>Session</h1>
-    <p class="muted">This screen gets built in Step 13 of docs/frontend-steps.md.</p>
+  <main class="wide">
+    <p class="muted loading">Loading...</p>
   </main>
   <dialog id="tips" class="tips" aria-labelledby="tips-title">
     <div>
       <h2 id="tips-title">On this page</h2>
       <h3>Who's here</h3>
       <ul>
-        <li>Tick each kid who came, or use <strong>Tick everyone</strong>, then click <strong>Save</strong>.</li>
-        <li>Only kids ticked as here count in the results. If a kid checks in but isn't ticked, their answers won't count until you tick them.</li>
-        <li>In a group without names, enter <strong>how many took part</strong> instead, so the report can show how many answered out of how many came.</li>
+        <li>Tick each kid who came, or use <strong>Tick everyone</strong>. Ticks save straight away: the card says <strong>Saved</strong>. If it says <strong>Couldn't save</strong>, your ticks stay on screen: check the internet, then click <strong>Retry</strong>.</li>
+        <li>Only kids ticked as here count in the results. If a kid checks in but isn't ticked, their answers won't count until you tick them. The Check-ins card warns you, with a button to tick them.</li>
+        <li>In a group without names, enter <strong>how many took part</strong> instead and click <strong>Save</strong>, so the report can show how many answered out of how many came.</li>
       </ul>
       <h3>Checking in</h3>
       <ul>
-        <li>Kids scan the QR code with their phone's camera, or you can copy the link and send it to them. Kids don't need an account. The link only opens this session's check-in, and only shows kids' names, never anyone's answers.</li>
+        <li>Kids scan the QR code with their phone's camera, or you can copy the link and send it to them. <strong>Show full screen</strong> makes the code as big as the screen, for a projector or TV. Kids don't need an account. The link only opens this session's check-in, and only shows kids' names, never anyone's answers.</li>
         <li>For kids without a phone, <strong>Check in on this device</strong> lets them take turns on yours.</li>
-        <li>The check-ins list shows who hasn't checked in yet. Click <strong>Refresh</strong> to update it.</li>
+        <li>The Check-ins card shows who you're still waiting for and who has checked in (names only, never answers). It updates by itself every 15 seconds while this page is on screen. Click <strong>Refresh</strong> to update it now.</li>
         <li>If a kid checks in twice, their new answers replace the old ones.</li>
       </ul>
       <h3>What the check-in asks</h3>
       <ul>
-        <li><strong>What this check-in asks</strong> lists this session's questions, when kids check in, and the activity goal.</li>
+        <li>Open <strong>What this check-in asks</strong> to see this session's questions, when kids check in, and the activity goal.</li>
         <li>For the questions about other kids, kids can tap <strong>Nobody</strong>. Kids can also skip any question. A skipped answer stays blank: it never counts as "nobody" or as a low score.</li>
         <li>You can change the learning question until the first kid checks in. After that it's locked, so every kid answers the same question.</li>
       </ul>
