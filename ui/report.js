@@ -6,10 +6,11 @@
 // Open it as report.html?group=GROUP_ID&session=SESSION_NUMBER.
 import { loadGroup, updateSession } from "../core/data.js";
 import { sessionReport } from "../core/report.js";
+import { extraCheckInsWarning } from "../core/responses.js";
 import { reportCsv, sessionGexf } from "../core/exports.js";
 import { RELATIONS } from "../core/network.js";
 import { asks } from "../core/questions.js";
-import { CHECK_IN_TIMINGS, CHECK_IN_MODES, optionLabel } from "../core/settings.js";
+import { CHECK_IN_TIMINGS, CHECK_IN_MODES, optionLabel, showsIndividuals } from "../core/settings.js";
 import {
   el, getParam, urlFor, showError, formatNumber, labelFor, kindTag, answeredWhen, downloadFile, fileName, ACTIVITY_TYPES,
 } from "./app.js";
@@ -99,11 +100,15 @@ function about(report, session) {
 
 function participation(report) {
   const p = report.participation;
-  return el("section", { className: "stats" },
-    stat(p.attended ?? "not recorded", "Attended"),
-    stat(p.checkedIn, "Checked in"),
-    stat(p.notCheckedIn ?? "n/a", "Didn't check in"),
-  );
+  const extra = extraCheckInsWarning(p.extraCheckIns);
+  return [
+    el("section", { className: "stats" },
+      stat(p.attended ?? "not recorded", "Attended"),
+      stat(p.checkedIn, "Checked in"),
+      stat(p.notCheckedIn ?? "n/a", "Didn't check in"),
+    ),
+    extra ? el("p", { className: "warning" }, extra) : null,
+  ];
 }
 
 function sectionCard(group, session, report, section) {
@@ -139,7 +144,7 @@ function questionBlock(q) {
   ].filter(Boolean).join(" · ");
   const counts = [`${q.answered} answered`, `${q.skipped} skipped`];
   if (q.notRecorded) counts.push(`${q.notRecorded} older check-ins named nobody, and didn't record whether that was "Nobody" or a skip`);
-  if (q.notAsked) counts.push(`${q.notAsked} not asked (only asked at a kid's first check-in)`);
+  if (q.notAsked) counts.push(`${q.notAsked} not asked (already asked at an earlier check-in)`);
 
   return el("div", { className: "question-result" },
     el("h3", {}, q.wording ?? q.label),
@@ -233,7 +238,7 @@ function downloads(group, session) {
   const network = sessionReport(group, session.number).network;
   return el("section", { className: "card no-print" },
     el("h2", {}, "Export"),
-    el("p", { className: "muted" }, "Group-level numbers only: no names, no ids and no individual answers."),
+    el("p", { className: "muted" }, "The CSV has group-level numbers only: no names, ids or individual answers."),
     el("div", { className: "actions" },
       el("button", {
         type: "button",
@@ -253,6 +258,10 @@ function downloads(group, session) {
             onclick: () => downloadFile(`${base}-${relation.value}.gexf`, sessionGexf(group, session.number, relation.value), "application/xml"),
           }, "Download GEXF"),
         ),
+        el("p", { className: "muted" }, showsIndividuals(group)
+          ? "The Gephi file has every connection, with kids numbered, not named. Because this group has leader support, " +
+            "it also has each kid's status (connected, no reported connections or unknown)."
+          : "The Gephi file has every connection, with kids numbered, not named."),
       )
       : null,
   );

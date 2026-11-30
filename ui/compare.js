@@ -4,7 +4,7 @@ import { loadGroup } from "../core/data.js";
 import { compareSessions, newLinkPairs } from "../core/compare.js";
 import { QUESTIONS } from "../core/questions.js";
 import { CHECK_IN_TIMINGS, optionLabel, isSingleActivity } from "../core/settings.js";
-import { el, getParam, urlFor, showError, formatNumber, kindTag } from "./app.js";
+import { el, getParam, urlFor, showError, formatNumber, kindTag, answeredWhen } from "./app.js";
 import { drawPicture, pictureKey } from "./picture.js";
 import { comparisonOverviewData } from "../core/overview.js";
 import { overviewCard } from "./overview.js";
@@ -158,6 +158,9 @@ function warnings(result, a, b) {
 function respondents(result, a, b) {
   const r = result.respondents;
   const show = (value) => (value === null ? "not recorded" : String(value));
+  // The same line as on the results screen, like "Answered 3 Nov, 4:05 pm to 4:20 pm · Right after the activity".
+  const when = (side) => [answeredWhen(result.answered[side].from, result.answered[side].to),
+    optionLabel(CHECK_IN_TIMINGS, result.timing[side])].filter(Boolean).join(" · ");
   return el("section", {},
     el("h2", {}, "Who came and who answered"),
     el("table", {},
@@ -165,6 +168,7 @@ function respondents(result, a, b) {
       el("tbody", {},
         el("tr", {}, el("th", {}, "Attended"), el("td", {}, show(r.before.attended)), el("td", {}, show(r.after.attended))),
         el("tr", {}, el("th", {}, "Checked in"), el("td", {}, String(r.before.checkedIn)), el("td", {}, String(r.after.checkedIn))),
+        el("tr", {}, el("th", {}, "When"), el("td", {}, when("before")), el("td", {}, when("after"))),
       ),
     ),
     el("p", {}, r.checkedInBoth === null

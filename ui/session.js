@@ -4,7 +4,7 @@ import { loadGroup, setPresent, updateSession } from "../core/data.js";
 import { sessionNumbers } from "../core/numbers.js";
 import { sessionQuestions, hasNetwork } from "../core/questions.js";
 import { CHECK_IN_TIMINGS, optionLabel, usesNames, asksInteractions, sessionWord } from "../core/settings.js";
-import { checkIns as countedCheckIns } from "../core/responses.js";
+import { checkIns as countedCheckIns, extraCheckIns, extraCheckInsWarning } from "../core/responses.js";
 import { el, getParam, urlFor, fullUrl, showError, copyLink, labelFor, kindTag, ACTIVITY_TYPES } from "./app.js";
 import { checkInParams } from "../core/links.js";
 import { qrCode } from "./qr.js";
@@ -260,9 +260,11 @@ function showCheckIns() {
   if (!usesNames(group)) {
     const done = countedCheckIns(group, session).length;
     const outOf = session.attendedCount === null || session.attendedCount === undefined ? "" : ` of ${session.attendedCount} who took part`;
+    const extra = extraCheckInsWarning(extraCheckIns(group, session));
     fill(checkIns,
       el("h2", {}, "Check-ins"),
       el("p", {}, el("strong", {}, `${done} checked in${outOf}`)),
+      extra ? el("p", { className: "warning" }, extra) : null,
       refreshButton,
     );
     return;

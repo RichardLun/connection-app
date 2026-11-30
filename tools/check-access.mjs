@@ -102,6 +102,16 @@ try {
   } else {
     console.log("(the lockdown migration is already applied)");
   }
+  // The fixes from the next-steps audit, the same way: tried inside this
+  // transaction first if they aren't pushed yet.
+  const fixes = readdirSync(new URL("supabase/migrations/", root)).find((name) => name.endsWith("_audit_gap_fixes.sql"));
+  const pushed = (await client.query("select count(*)::int as n from supabase_migrations.schema_migrations where version = $1", [fixes.split("_")[0]])).rows[0].n;
+  if (pushed === 0) {
+    const error = await fails(null, readFileSync(new URL(`supabase/migrations/${fixes}`, root), "utf8"));
+    check(`audit fixes migration applies (inside this transaction only): ${fixes}`, error === null, error);
+  } else {
+    console.log("(the audit fixes migration is already applied)");
+  }
 
   // A's groups, made under the new rules.
   const [group] = await as(A, "insert into public.groups (name, report_privacy) values ('Check access (rolled back)', 'leader_support') returning id, created_by");
@@ -109,7 +119,7 @@ try {
   const [owner] = await as(null, "select role from public.group_members where group_id = $1 and user_id = $2", [group.id, A]);
   check("whoever adds a group owns it", owner?.role === "owner");
   const kids = await as(A, "insert into public.people (group_id, name) values ($1, 'Ana'), ($1, 'Ben'), ($1, 'Cy') returning id, name", [group.id]);
-  const [ana, ben] = kids.map((kid) => kid.id);
+  const [ana, ben, cy] = kids.map((kid) => kid.id);
   const [session] = await as(A, "insert into public.sessions (group_id, number, learning_question) values ($1, 1, 'What helped today?') returning id, checkin_token", [group.id]);
   await as(A, "insert into public.attendance (session_id, person_id) values ($1, $2), ($1, $3)", [session.id, ana, ben]);
   check("a leader can add kids, a session and who's here", kids.length === 3 && Boolean(session.checkin_token));
@@ -195,7 +205,7 @@ try {
   const personKeys = [...new Set(context.people.flatMap(Object.keys))].sort().join(",");
   check("the check-in gets the group, questions and names, and nothing else",
     context.group.name === "Check access (rolled back)" && context.session.learning_question === "What helped today?"
-      && context.people.length === 3 && personKeys === "checked_in,checked_in_before,id,name,present"
+      && context.people.length === 3 && personKeys === "checked_in,checked_in_before,id,knew_before_asked,name,present"
       && Object.keys(context).sort().join(",") === "group,people,session", JSON.stringify(context).slice(0, 200));
   const [{ check_in_context: context2 }] = await as("anon", "select public.check_in_context($1)", [session2.checkin_token]);
   check("without the who-knew-who question, only kids who are here are listed", context2.people.map((p) => p.name).join() === "Ana", JSON.stringify(context2.people.map((p) => p.name)));
@@ -222,6 +232,22 @@ try {
   const here = after.people.filter((p) => p.present);
   check("the check-in shows who has checked in", here.length === 2 && here.every((p) => p.checked_in && p.checked_in_before)
     && after.people.some((p) => !p.present && !p.checked_in), JSON.stringify(after.people));
+  // "Knew before" is asked until a kid has answered or skipped it, at their
+  // first check-in in a session that asks it. Cy first checks in to session
+  // 2, which doesn't ask it.
+  await as(A, "insert into public.attendance (session_id, person_id) values ($1, $2)", [session2.id, cy]);
+  const cyFirst = await save("anon", session2.checkin_token, cy, { worked_with_status: "none" });
+  const [session3] = await as(A, "insert into public.sessions (group_id, number, questions, check_in_timing) values ($1, 3, array['worked_with', 'knew_before'], 'later_same_day') returning id, checkin_token", [group.id]);
+  const [{ check_in_context: context3 }] = await as("anon", "select public.check_in_context($1)", [session3.checkin_token]);
+  const knewAsked = Object.fromEntries(context3.people.map((p) => [p.name, p.knew_before_asked]));
+  check("\"knew before\" is asked until a kid answers or skips it, in a session that asks it",
+    cyFirst === null && knewAsked.Ana === true && knewAsked.Ben === true && knewAsked.Cy === false, `${cyFirst} ${JSON.stringify(knewAsked)}`);
+  const olderTiming = await fails(A, "update public.sessions set check_in_timing = 'later_day' where id = $1", [session3.id]);
+  const otherTiming = await fails(A, "update public.sessions set check_in_timing = 'next_week' where id = $1", [session3.id]);
+  check("check-in timing: later the same day saves, older sessions' value still saves, nothing else does",
+    Boolean(session3) && olderTiming === null && /check_in_timing/.test(otherTiming ?? ""), `${olderTiming} / ${otherTiming}`);
+  const [{ report_privacy: privacy }] = await as(A, "insert into public.groups (name) values ('Check access default') returning report_privacy");
+  check("a group added without choosing is group-only", privacy === "group_only", privacy);
   const locked = await fails(A, "update public.sessions set learning_question = 'Something else?' where id = $1", [session.id]);
   check("the learning question is locked once kids have checked in", /can't change now/.test(locked ?? ""), locked ?? "changed");
   const sameWording = await fails(A, "update public.sessions set learning_question = 'What helped today?' where id = $1", [session.id]);

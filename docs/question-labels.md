@@ -34,7 +34,7 @@ them as interaction, belonging or learning results.
 | `felt_included` | During today's activity, I felt included. | 1 Strongly disagree to 5 Strongly agree | Belonging (activity experience) | Next-steps doc, optional, not research-tested | **Answer options are a placeholder** until GFM agrees on them |
 | `learning` | Written by staff for each activity | Free text | Learning | Staff, from the activity goal (Bloom's taxonomy: something kids can show) | Answers shown on their own, never scored |
 | `easier_next_time` | What would make it easier to take part next time? | Pick all that fit: Smaller groups, Clearer instructions, More time, Another way to take part, Nothing needs to change | Activity feedback | Next-steps doc, optional, not research-tested | For staff decisions, not a measure |
-| `knew_before` | Who did you already know before you joined this group? | Tap names, or Nobody, or skip | Context | Connected | **Purpose unclear.** Prior relationship, not today's interaction. Only asked at a kid's first check-in; not used in any number |
+| `knew_before` | Who did you already know before you joined this group? | Tap names, or Nobody, or skip | Context | Connected | **Purpose unclear.** Prior relationship, not today's interaction. Asked once per kid, at their first check-in in a session that asks it; not used in any number |
 | `stayed_whole` | Did you stay for the whole session? | Yes / No | Context | Connected (paper sheet) | **Purpose unclear.** Not used in any number |
 | `first_time` | Was today your first time at this group? | Yes / No | Context | Connected (paper sheet) | **Purpose unclear.** Not used in any number |
 

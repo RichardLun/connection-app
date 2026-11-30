@@ -33,7 +33,9 @@ The start form asks for:
   the database refuses the change. If it's cleared while a kid has the
   check-in open, their check-in still saves, without the learning answer.
 - **When kids check in**: right after the activity, at the end of the
-  session, or later.
+  session, or later the same day. Always on the day of the activity, because
+  several questions ask about "today". (Sessions made before December 2026
+  could also choose another day; they keep that choice and its label.)
 - **Questions**: tick which to ask. Every question shows its kind and whether
   it's research-tested (`docs/question-labels.md`). Groups asking who worked
   or talked with whom always get those two. For a group that meets regularly,
@@ -74,9 +76,9 @@ now makes it an explicit setting:
   support before anyone has checked in, so a promise made to kids is never
   broken afterwards.
 - Groups made before November 2026 kept leader support, which is how they
-  already worked. All of them are test groups. The database default is
-  still leader support, because the live site's older group screen doesn't
-  ask; the new screens always save a choice, group-only unless picked.
+  already worked. All of them are test groups. A new group is group-only
+  unless the leader picks leader support, and the database does the same
+  for a group added any other way.
 - Tell kids (and parents, if needed) which one the group uses before they
   check in.
 
@@ -87,7 +89,10 @@ the results screen). It reports only what was actually collected:
 
 - The group, activity, date, goal, check-in timing, when the check-ins were
   answered, and every question asked with its kind.
-- How many attended, how many checked in, and how many didn't.
+- How many attended, how many checked in, and how many didn't. If a group
+  without names gets more check-ins than the number who took part, the
+  session, results and report screens warn that some kids may have checked
+  in twice or the number is wrong, instead of quietly showing 0 didn't.
 - For every question: how many answered and how many skipped. For the "who"
   questions: how many named someone, said nobody, or skipped. Older
   check-ins count kids who ticked someone as naming someone; the rest show
@@ -104,12 +109,19 @@ the results screen). It reports only what was actually collected:
   saved with the session. For example, if kids want clearer instructions,
   staff might demonstrate the activity first next time, then ask for
   feedback afterwards.
-- **Download CSV**: one row per number (`section, kind, question_id,
-  question, measure, value`): group-level numbers and the staff notes only.
-  No names, ids, individual answers or learning-answer text. Text that a
+- **Download CSV**: one row per number (`group, session, date,
+  activity_type, check_in_timing, section, kind, question_id, question,
+  measure, value`). The first five columns repeat on every row (`session`
+  is `activity` for a single activity), so CSVs pasted together can still
+  be told apart. Group-level numbers (including how many didn't check in,
+  and any extra check-ins), the activity note and the staff notes only. No
+  names, ids, individual answers or learning-answer text. Text that a
   spreadsheet could run as a formula gets a `'` in front.
 - **Download GEXF**: the network for Gephi, one kind of connection per file
-  (see `docs/reference-comparison.md`).
+  (see `docs/reference-comparison.md`). It has every connection, with kids
+  numbered, not named. For leader-support groups it also has each kid's
+  status (connected, no reported connections or unknown); group-only groups
+  leave it out.
 - **Print or save as PDF**: a clean page without buttons.
 
 ## 6. Comparing sessions
@@ -117,6 +129,8 @@ the results screen). It reports only what was actually collected:
 For groups that meet regularly, the compare screen shows:
 
 - Who came and who answered each time, and how many checked in both times.
+- When each session's check-ins came in, and its check-in timing, in the
+  same words as the results screen.
 - For every rating question, on its own row: the average for everyone who
   answered each time (with how many), and the average for kids who answered
   both times (before, after, change, how many).

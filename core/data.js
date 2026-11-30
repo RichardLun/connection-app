@@ -214,14 +214,14 @@ export async function loadCheckIn(token) {
       questions: data.session.questions,
       learningQuestion: data.session.learning_question,
     },
-    // checkedIn is this session; checkedInBefore is any session of the group,
-    // this one included.
+    // checkedIn is this session. knewBeforeAsked is true once a kid has
+    // answered or skipped "knew before", in any session of the group.
     people: data.people.map((person) => ({
       id: person.id,
       name: person.name,
       present: person.present,
       checkedIn: person.checked_in,
-      checkedInBefore: person.checked_in_before,
+      knewBeforeAsked: person.knew_before_asked,
     })),
   };
 }
