@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { density, centralization, sessionNumbers } from "../core/numbers.js";
+import { density, centralization, sessionNumbers, percent } from "../core/numbers.js";
 import { tinyGroup } from "./fixtures/tiny-group.js";
 
 // Computers store decimals slightly imprecisely, so decimals are checked
@@ -100,4 +100,10 @@ test("answers from kids who weren't present are left out", () => {
   assert.equal(numbers.answered, 5);
   assert.equal(numbers.q4Count, 4);
   assertClose(numbers.q4Average, 4.5);
+});
+
+test("percent: the share of a total, and null when the total is 0", () => {
+  assert.equal(percent(5, 16), 31.25);
+  assert.equal(percent(0, 4), 0);
+  assert.equal(percent(0, 0), null);
 });

@@ -6,6 +6,7 @@
 // Open it as report.html?group=GROUP_ID&session=SESSION_NUMBER.
 import { loadGroup, updateSession } from "../core/data.js";
 import { sessionReport } from "../core/report.js";
+import { percent } from "../core/numbers.js";
 import { extraCheckInsWarning } from "../core/responses.js";
 import { reportCsv, sessionGexf } from "../core/exports.js";
 import { RELATIONS } from "../core/network.js";
@@ -59,62 +60,86 @@ async function start() {
 function draw(group, session) {
   const report = sessionReport(group, session.number);
   const a = report.activity;
-  const title = a.word === "Activity" ? "Activity report" : `Session ${a.number} report`;
+  const name = a.word === "Activity" ? "Activity" : `Session ${a.number}`;
+  const title = `${name} report`;
   document.title = `${title} · ${group.name} · Connected`;
 
   main.replaceChildren(...[
-    el("a", { className: "no-print", href: urlFor("session.html", { group: group.id, session: session.number }) }, "← Back"),
-    el("p", { className: "muted" }, group.name),
-    el("h1", {}, title),
+    el("a", { className: "crumb no-print", href: urlFor("session.html", { group: group.id, session: session.number }) }, name),
+    el("div", { className: "page-head" },
+      el("div", {}, el("p", { className: "eyebrow" }, `${group.name} · Group report`), el("h1", {}, title)),
+      el("div", { className: "actions" },
+        el("button", { type: "button", className: "quiet", onclick: () => window.print() }, "Print or save as PDF"),
+        el("button", {
+          type: "button",
+          className: "secondary",
+          // Worked out when clicked, so it includes notes saved since the page opened.
+          onclick: () => downloadFile(`${fileBase(group, session)}.csv`, `\uFEFF${reportCsv(sessionReport(group, session.number))}`, "text/csv;charset=utf-8"),
+        }, "Download CSV"),
+        report.network ? el("a", { className: "button secondary", href: "#gephi" }, "Gephi file") : null)),
+    el("p", { className: "small muted no-print" }, "The CSV has group-level numbers only: no names, ids or individual answers."),
     about(report, session),
     participation(report),
     report.sections.map((section) => sectionCard(group, session, report, section)),
-    report.network ? null : el("section", { className: "card" },
+    report.network ? null : el("section", { className: "card kind-section interaction" },
       el("h2", {}, kindTag("interaction"), "Who connected with whom"),
       el("p", {}, report.noNetworkNote)),
     notesForm(group, session),
-    downloads(group, session),
+    report.network ? gephi(group, session) : null,
   ].flat().filter(Boolean));
 }
 
 // The activity, the date, what was asked and when.
 function about(report, session) {
   const a = report.activity;
+  const fact = (label, value) => (value ? [el("dt", {}, label), el("dd", {}, value)] : null);
+  const asked = report.sections.flatMap((s) => s.questions).sort((x, y) => a.questionIds.indexOf(x.id) - a.questionIds.indexOf(y.id));
   return el("section", { className: "card" },
     el("h2", {}, "About this check-in"),
-    el("p", {}, [a.date, labelFor(ACTIVITY_TYPES, a.activityType)].filter(Boolean).join(" · ") || "No date or activity type recorded."),
-    a.note ? el("p", {}, a.note) : null,
-    a.goal ? el("p", {}, el("strong", {}, "Activity goal: "), a.goal) : null,
-    el("p", { className: "muted" },
-      [answeredWhen(a.answeredFrom, a.answeredTo),
-        `check-in ${optionLabel(CHECK_IN_TIMINGS, a.timing).toLowerCase() || "timing not recorded"}`,
-        optionLabel(CHECK_IN_MODES, report.group.checkInMode)].join(" · ")),
-    el("h3", {}, "What was asked"),
-    el("ul", { className: "list" },
-      report.sections.flatMap((s) => s.questions).sort((x, y) => a.questionIds.indexOf(x.id) - a.questionIds.indexOf(y.id))
-        .map((q) => el("li", {}, kindTag(q.kind), q.wording)),
+    el("dl", { className: "kv" },
+      fact("Activity", labelFor(ACTIVITY_TYPES, a.activityType) || "Not recorded"),
+      fact("Note", a.note),
+      fact("Date", longDate(a.date) || "Not recorded"),
+      fact("When", [answeredWhen(a.answeredFrom, a.answeredTo),
+        optionLabel(CHECK_IN_TIMINGS, a.timing) || "Check-in timing not recorded"].join(" · ")),
+      fact("Kids were asked", optionLabel(CHECK_IN_MODES, report.group.checkInMode)),
+      fact("Activity goal", a.goal),
     ),
-    session.questions ? null : el("p", { className: "muted" }, "This session used the original Connected check-in."),
+    el("h3", {}, "What was asked"),
+    el("table", { className: "asked" },
+      el("thead", {}, el("tr", {}, el("th", {}, "Kind"), el("th", {}, "Question"))),
+      el("tbody", {}, asked.map((q) => el("tr", {}, el("td", {}, kindTag(q.kind)), el("td", {}, q.wording ?? q.label)))),
+    ),
+    session.questions ? null : el("p", { className: "small muted" }, "This session used the original Connected check-in."),
   );
+}
+
+// "Thu 27 Nov 2026" from a saved "2026-11-27". Midday, so no time zone can
+// move it to another day.
+function longDate(date) {
+  if (!date) return "";
+  return new Date(`${date}T12:00`).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 }
 
 function participation(report) {
   const p = report.participation;
   const extra = extraCheckInsWarning(p.extraCheckIns);
   return [
-    el("section", { className: "stats" },
-      stat(p.attended ?? "not recorded", "Attended"),
-      stat(p.checkedIn, "Checked in"),
-      stat(p.notCheckedIn ?? "n/a", "Didn't check in"),
+    el("section", { className: "stats three" },
+      stat("Attended", p.attended ?? "not recorded"),
+      stat("Checked in", p.checkedIn),
+      stat("Didn't check in", p.notCheckedIn ?? "n/a"),
     ),
     extra ? el("p", { className: "warning" }, extra) : null,
   ];
 }
 
+// One card per kind of question, so kinds are never mixed.
 function sectionCard(group, session, report, section) {
-  return el("section", { className: "card" },
-    el("h2", {}, kindTag(section.kind), section.label),
-    el("p", { className: "muted" }, section.asks),
+  return el("section", { className: `card kind-section ${section.kind}` },
+    el("div", { className: "section-title" },
+      el("h2", {}, kindTag(section.kind), section.label),
+      el("p", {}, section.asks)),
     section.kind === "interaction" && report.network ? network(group, session, report.network) : null,
     section.questions.map(questionBlock),
   );
@@ -122,44 +147,48 @@ function sectionCard(group, session, report, section) {
 
 function network(group, session, net) {
   const n = net.numbers;
-  return el("div", {},
-    el("p", {}, `Network: ${net.relation}. Everyone marked as here is included.`),
-    el("section", { className: "stats" },
-      stat(n.links, "Connections"),
-      stat(formatNumber(n.density, 2), "Share of possible pairs who connected"),
-      stat(formatNumber(n.averageLinks, 1), "Connections per kid, on average"),
-      stat(formatNumber(n.centralization, 2), "How much the connections center on one kid (0 to 1)"),
-      stat(n.isolates, "Answered, but no reported connections"),
-      stat(n.unknown, "Not known: skipped or didn't check in"),
+  return el("div", { className: "network" },
+    el("p", { className: "small muted" }, `Network: ${net.relation}. Everyone marked as here is included.`),
+    el("div", { className: "stats three" },
+      stat("Connections", n.links),
+      stat("Connections per kid, on average", formatNumber(n.averageLinks, 1)),
+      stat("Share of possible pairs who connected", formatNumber(n.density, 2), "0 to 1"),
+      stat("How much the connections center on one kid", formatNumber(n.centralization, 2), "0 to 1"),
+      stat("No reported connections", n.isolates, "Answered, named nobody"),
+      stat("Not known", n.unknown, "Skipped, or didn't check in"),
     ),
     // The report is for the whole group, so the picture never has names.
-    n.present > 0 ? [drawPicture(group, session.number, { names: false }), pictureKey()] : null,
+    n.present > 0 ? el("div", { className: "picture-wrap" }, drawPicture(group, session.number, { names: false }), pictureKey()) : null,
   );
 }
 
 function questionBlock(q) {
-  const notes = [
-    q.researchTested ? `Research-tested: ${q.source}` : "Not research-tested",
-    q.purposeUnclear ? "purpose unclear (not interaction, belonging or learning)" : null,
-  ].filter(Boolean).join(" · ");
-  const counts = [`${q.answered} answered`, `${q.skipped} skipped`];
+  const counts = [`${q.answered} answered`, `${q.skipped} skipped (left out)`];
   if (q.notRecorded) counts.push(`${q.notRecorded} older check-ins named nobody, and didn't record whether that was "Nobody" or a skip`);
   if (q.notAsked) counts.push(`${q.notAsked} not asked (already asked at an earlier check-in)`);
 
   return el("div", { className: "question-result" },
     el("h3", {}, q.wording ?? q.label),
-    el("p", { className: "muted" }, `${q.label}. ${notes}.`),
-    el("p", {}, counts.join(" · ")),
+    el("p", { className: "small" },
+      q.researchTested ? el("span", { className: "chip ok" }, "Research-tested") : el("span", { className: "chip outline" }, "Not research-tested"),
+      " ",
+      el("span", { className: "muted" }, [q.label, q.researchTested ? q.source : null].filter(Boolean).join(" · ")),
+      q.purposeUnclear ? [" ", el("span", { className: "chip warn" }, "Purpose unclear: not interaction, belonging or learning")] : null),
+    el("p", { className: "counts-line" },
+      q.average !== undefined ? [el("b", {}, `Average ${formatNumber(q.average, 2)}`), ` on a ${q.min} to ${q.max} scale · `] : null,
+      el("span", { className: "muted" }, counts.join(" · "))),
     result(q),
   );
 }
 
 function result(q) {
   if (q.named !== undefined) {
-    return bars([
+    return bars(q.kind, q.answered, [
       { label: "Named someone", count: q.named },
       { label: "Said nobody", count: q.none },
+    ], [
       { label: "Skipped", count: q.skipped },
+      q.notRecorded ? { label: "Not recorded", count: q.notRecorded } : null,
     ]);
   }
   if (q.byWording) {
@@ -168,26 +197,33 @@ function result(q) {
     // cleared) say what they were asked.
     return el("div", {}, q.byWording.map(({ wording, answers }) => [
       wording && wording !== q.wording ? el("p", {}, el("strong", {}, "Asked as: "), wording) : null,
-      el("ul", { className: "list learning-answers" }, answers.map((answer) => el("li", {}, answer))),
+      el("ul", { className: "learning-answers" }, answers.map((answer) => el("li", {}, answer))),
     ]));
   }
   return el("div", {},
-    q.average !== undefined
-      ? el("p", {}, el("strong", {}, `Average ${formatNumber(q.average, 2)}`), ` on a ${q.min} to ${q.max} scale (skips left out)`)
-      : null,
-    q.multiple ? el("p", { className: "muted" }, "Kids could pick more than one.") : null,
-    bars(q.counts),
+    q.multiple ? el("p", { className: "small muted" }, "Kids could pick more than one.") : null,
+    bars(q.kind, q.answered, q.counts, [{ label: "Skipped", count: q.skipped }]),
   );
 }
 
-function bars(counts) {
-  const most = Math.max(1, ...counts.map((c) => c.count));
-  return el("ul", { className: "counts" },
-    counts.map((c) => el("li", {},
-      el("span", {}, c.label),
-      el("span", { className: "bar", style: `width: ${(100 * c.count) / most}%` }),
-      el("span", {}, String(c.count)),
-    )),
+// One bar per answer, with its count and its share of the kids who
+// answered. Skips get their own dashed row: they're left out of the shares
+// and the average.
+function bars(kind, answered, counts, leftOut) {
+  const rows = [...counts, ...leftOut.filter(Boolean)];
+  const most = Math.max(1, ...rows.map((c) => c.count));
+  const row = (c, share) => el("li", { className: share === null ? "skipped" : "" },
+    el("span", {}, c.label),
+    el("span", { className: "track" }, el("span", { style: `width: ${(100 * c.count) / most}%` })),
+    el("span", { className: "n" }, el("b", {}, String(c.count)), share === null ? " · left out" : share),
+  );
+  const shareOf = (count) => {
+    const value = percent(count, answered);
+    return value === null ? "" : ` · ${formatNumber(value, 0)}%`;
+  };
+  return el("ul", { className: `dist ${kind}` },
+    counts.map((c) => row(c, shareOf(c.count))),
+    leftOut.filter((c) => c && c.count > 0).map((c) => row(c, null)),
   );
 }
 
@@ -229,47 +265,39 @@ function notesForm(group, session) {
   );
 }
 
-function downloads(group, session) {
-  const base = fileName(group.name, group.groupType === "single_activity" ? "activity" : `session ${session.number}`);
+function fileBase(group, session) {
+  return fileName(group.name, group.groupType === "single_activity" ? "activity" : `session ${session.number}`);
+}
+
+// The network for Gephi, one kind of connection per file.
+function gephi(group, session) {
   const relations = ["either", "worked", "talked", ...(asks(session, "knew_before") ? ["knew"] : [])];
   const relation = el("select", { id: "relation" },
     relations.map((value) => el("option", { value }, RELATIONS[value].label)),
   );
-  const network = sessionReport(group, session.number).network;
-  return el("section", { className: "card no-print" },
-    el("h2", {}, "Export"),
-    el("p", { className: "muted" }, "The CSV has group-level numbers only: no names, ids or individual answers."),
+  return el("section", { id: "gephi", className: "card no-print" },
+    el("h2", {}, "Network file for Gephi"),
+    el("p", { className: "small muted" }, showsIndividuals(group)
+      ? "The Gephi file has every connection, with kids numbered, not named. Because this group has leader support, " +
+        "it also has each kid's status (connected, no reported connections or unknown)."
+      : "The Gephi file has every connection, with kids numbered, not named."),
+    el("label", { htmlFor: "relation" }, "Kind of connection (one per file)"),
+    relation,
     el("div", { className: "actions" },
       el("button", {
         type: "button",
-        // Worked out when clicked, so it includes notes saved since the page opened.
-        onclick: () => downloadFile(`${base}.csv`, `\uFEFF${reportCsv(sessionReport(group, session.number))}`, "text/csv;charset=utf-8"),
-      }, "Download CSV"),
-      el("button", { type: "button", className: "secondary", onclick: () => window.print() }, "Print or save as PDF"),
+        className: "secondary",
+        onclick: () => downloadFile(`${fileBase(group, session)}-${relation.value}.gexf`, sessionGexf(group, session.number, relation.value), "application/xml"),
+      }, "Download Gephi file"),
     ),
-    network
-      ? el("div", {},
-        el("label", { htmlFor: "relation" }, "Network file for Gephi (one kind of connection per file)"),
-        relation,
-        el("div", { className: "actions" },
-          el("button", {
-            type: "button",
-            className: "secondary",
-            onclick: () => downloadFile(`${base}-${relation.value}.gexf`, sessionGexf(group, session.number, relation.value), "application/xml"),
-          }, "Download GEXF"),
-        ),
-        el("p", { className: "muted" }, showsIndividuals(group)
-          ? "The Gephi file has every connection, with kids numbered, not named. Because this group has leader support, " +
-            "it also has each kid's status (connected, no reported connections or unknown)."
-          : "The Gephi file has every connection, with kids numbered, not named."),
-      )
-      : null,
   );
 }
 
-function stat(value, label) {
+// The label goes first, so it's read before the number.
+function stat(label, value, note) {
   return el("div", { className: "stat" },
-    el("div", { className: "value" }, String(value)),
     el("div", { className: "label" }, label),
+    el("div", { className: "value" }, String(value)),
+    note ? el("p", { className: "note" }, note) : null,
   );
 }
