@@ -15,6 +15,23 @@ export function attendedCount(group, session) {
   return session.present.length;
 }
 
+// How many more check-ins came in than kids took part. Only groups without
+// names can go over: the leader types the number in, and nothing stops a
+// kid checking in twice. 0 until the number is typed in.
+export function extraCheckIns(group, session) {
+  const attended = attendedCount(group, session);
+  return attended === null ? 0 : Math.max(checkIns(group, session).length - attended, 0);
+}
+
+// What the session, results and report screens say when there are extra
+// check-ins, so "didn't check in" isn't quietly 0. Null when there aren't.
+export function extraCheckInsWarning(extra) {
+  if (!extra) return null;
+  return `${extra === 1 ? "1 more check-in" : `${extra} more check-ins`} than kids who took part. ` +
+    "Some kids may have checked in twice, or the number who took part is wrong, " +
+    "so the number who didn't check in may be wrong too.";
+}
+
 // Learning answers from the check-ins that count.
 export function learningAnswers(group, session) {
   const all = session.learningAnswers ?? [];

@@ -6,6 +6,7 @@
 // Open it as report.html?group=GROUP_ID&session=SESSION_NUMBER.
 import { loadGroup, updateSession } from "../core/data.js";
 import { sessionReport } from "../core/report.js";
+import { extraCheckInsWarning } from "../core/responses.js";
 import { reportCsv, sessionGexf } from "../core/exports.js";
 import { RELATIONS } from "../core/network.js";
 import { asks } from "../core/questions.js";
@@ -99,11 +100,15 @@ function about(report, session) {
 
 function participation(report) {
   const p = report.participation;
-  return el("section", { className: "stats" },
-    stat(p.attended ?? "not recorded", "Attended"),
-    stat(p.checkedIn, "Checked in"),
-    stat(p.notCheckedIn ?? "n/a", "Didn't check in"),
-  );
+  const extra = extraCheckInsWarning(p.extraCheckIns);
+  return [
+    el("section", { className: "stats" },
+      stat(p.attended ?? "not recorded", "Attended"),
+      stat(p.checkedIn, "Checked in"),
+      stat(p.notCheckedIn ?? "n/a", "Didn't check in"),
+    ),
+    extra ? el("p", { className: "warning" }, extra) : null,
+  ];
 }
 
 function sectionCard(group, session, report, section) {

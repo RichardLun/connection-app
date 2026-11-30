@@ -6,6 +6,7 @@ import { compareSessions } from "../core/compare.js";
 import { peopleToCheckOn } from "../core/insights.js";
 import { sessionReport } from "../core/report.js";
 import { reportCsv, sessionGexf } from "../core/exports.js";
+import { extraCheckIns, extraCheckInsWarning } from "../core/responses.js";
 import { sessionOverviewData, comparisonOverviewData } from "../core/overview.js";
 import { knownAnswerGroup, anonymousActivity } from "./fixtures/known-answer.js";
 
@@ -63,7 +64,7 @@ test("older check-ins without Nobody/Skip keep the paper rule", () => {
 test("the report keeps kinds apart and counts answered and skipped", () => {
   const report = sessionReport(knownAnswerGroup(), 1);
   assert.deepEqual(report.sections.map((s) => s.kind), ["belonging", "interaction", "learning", "feedback"]);
-  assert.deepEqual(report.participation, { attended: 6, checkedIn: 5, notCheckedIn: 1 });
+  assert.deepEqual(report.participation, { attended: 6, checkedIn: 5, notCheckedIn: 1, extraCheckIns: 0 });
   assert.equal(report.activity.answeredFrom, "2026-11-02T16:01:00Z");
   assert.equal(report.activity.answeredTo, "2026-11-02T16:05:00Z");
   const q = Object.fromEntries(report.sections.flatMap((s) => s.questions).map((r) => [r.id, r]));
@@ -108,13 +109,32 @@ test("learning answers stay under the wording they were given, even after the qu
 test("a survey without names reports only what was collected", () => {
   const report = sessionReport(anonymousActivity(), 1);
   assert.equal(report.activity.word, "Activity");
-  assert.deepEqual(report.participation, { attended: 10, checkedIn: 3, notCheckedIn: 7 });
+  assert.deepEqual(report.participation, { attended: 10, checkedIn: 3, notCheckedIn: 7, extraCheckIns: 0 });
   assert.equal(report.network, null);
   assert.match(report.noNetworkNote, /can't show who is connected to whom/);
   assert.deepEqual(report.sections.map((s) => s.kind), ["belonging", "interaction", "feedback"]);
   const included = report.sections[0].questions[0];
   assert.deepEqual([included.answered, included.skipped], [2, 1]);
   assertClose(included.average, 4.5);
+});
+
+test("more anonymous check-ins than kids who took part gets a warning, not a quiet 0", () => {
+  const group = anonymousActivity();
+  const session = group.sessions[0];
+  session.attendedCount = 2;
+  assert.equal(extraCheckIns(group, session), 1);
+  assert.deepEqual(sessionReport(group, 1).participation, { attended: 2, checkedIn: 3, notCheckedIn: 0, extraCheckIns: 1 });
+  assert.match(extraCheckInsWarning(1), /^1 more check-in than kids who took part\. Some kids may have checked in twice/);
+  assert.match(extraCheckInsWarning(2), /^2 more check-ins than kids who took part\./);
+  assert.equal(extraCheckInsWarning(0), null);
+  session.attendedCount = 3;
+  assert.equal(extraCheckIns(group, session), 0);
+  session.attendedCount = null;
+  assert.equal(extraCheckIns(group, session), 0, "nothing to compare until the number is typed in");
+  // Named check-ins only count kids marked as here, so they never go over.
+  const named = knownAnswerGroup();
+  named.sessions[0].present = ["k1"];
+  assert.equal(extraCheckIns(named, named.sessions[0]), 0);
 });
 
 test("comparisons show who answered, both averages, and what changed", () => {

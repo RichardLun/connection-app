@@ -89,7 +89,10 @@ the results screen). It reports only what was actually collected:
 
 - The group, activity, date, goal, check-in timing, when the check-ins were
   answered, and every question asked with its kind.
-- How many attended, how many checked in, and how many didn't.
+- How many attended, how many checked in, and how many didn't. If a group
+  without names gets more check-ins than the number who took part, the
+  session, results and report screens warn that some kids may have checked
+  in twice or the number is wrong, instead of quietly showing 0 didn't.
 - For every question: how many answered and how many skipped. For the "who"
   questions: how many named someone, said nobody, or skipped. Older
   check-ins count kids who ticked someone as naming someone; the rest show

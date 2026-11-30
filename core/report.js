@@ -5,7 +5,7 @@
 // This file must not import from lib/ or core/data.js, so Node can test it.
 import { sessionNumbers, average } from "./numbers.js";
 import { KINDS, sessionQuestions, hasNetwork } from "./questions.js";
-import { checkIns, attendedCount, learningAnswers } from "./responses.js";
+import { checkIns, attendedCount, extraCheckIns, learningAnswers } from "./responses.js";
 import { asksInteractions, isSingleActivity, sessionWord } from "./settings.js";
 import { RELATIONS } from "./network.js";
 
@@ -54,6 +54,8 @@ export function sessionReport(group, sessionNumber) {
       checkedIn: responses.length,
       // Null when the leader hasn't said how many took part.
       notCheckedIn: attended === null ? null : Math.max(attended - responses.length, 0),
+      // More check-ins than kids who took part, which the screens warn about.
+      extraCheckIns: extraCheckIns(group, session),
     },
     sections,
     network: network

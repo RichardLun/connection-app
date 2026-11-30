@@ -4,6 +4,7 @@ import { loadGroup } from "../core/data.js";
 import { sessionNumbers } from "../core/numbers.js";
 import { peopleToCheckOn, REASON_TEXT } from "../core/insights.js";
 import { sessionReport } from "../core/report.js";
+import { extraCheckInsWarning } from "../core/responses.js";
 import { hasNetwork } from "../core/questions.js";
 import { CHECK_IN_TIMINGS, optionLabel, showsIndividuals, asksInteractions } from "../core/settings.js";
 import { el, getParam, urlFor, showError, formatNumber, labelFor, kindTag, answeredWhen, ACTIVITY_TYPES } from "./app.js";
@@ -57,16 +58,19 @@ function draw(group, session) {
   const sessionLink = urlFor("session.html", { group: group.id, session: session.number });
   const reportLink = el("a", { className: "button secondary", href: urlFor("report.html", { group: group.id, session: session.number }) }, "Group report and export");
   const report = sessionReport(group, session.number);
+  const extra = extraCheckInsWarning(report.participation.extraCheckIns);
+  const overCount = extra ? el("p", { className: "warning" }, extra) : null;
 
   // Groups that don't ask who kids worked with or talked to have no network,
   // so everything they collected is on the report instead.
   if (!asksInteractions(group) || !hasNetwork(session)) {
-    main.replaceChildren(
+    main.replaceChildren(...[
       el("a", { href: sessionLink }, "← Back"),
       el("h1", {}, `${report.activity.word} ${session.number} results`),
+      overCount,
       el("p", { className: "card" }, report.noNetworkNote),
       el("div", { className: "actions" }, reportLink),
-    );
+    ].filter(Boolean));
     return;
   }
 
@@ -78,6 +82,7 @@ function draw(group, session) {
     el("p", { className: "muted" },
       [answeredWhen(report.activity.answeredFrom, report.activity.answeredTo),
         optionLabel(CHECK_IN_TIMINGS, session.checkInTiming)].filter(Boolean).join(" · ")),
+    overCount,
     // With nobody here every number is empty, and "Who to check on" would
     // wrongly say everyone connected.
     session.present.length === 0
