@@ -154,6 +154,10 @@ test("comparisons show who answered, both averages, and what changed", () => {
   assert.deepEqual(identification.paired, { before: 5, after: 6, change: 1, count: 1 });
   assert.deepEqual(c.questions, { same: false, onlyBefore: ["new_partner", "easier_next_time"], onlyAfter: [] });
   assert.deepEqual(c.timing, { before: "end_of_session", after: "right_after_activity", same: false });
+  assert.deepEqual(c.answered, {
+    before: { from: "2026-11-02T16:01:00Z", to: "2026-11-02T16:05:00Z" },
+    after: { from: "2026-11-09T16:00:00Z", to: "2026-11-09T16:02:00Z" },
+  });
   assert.deepEqual([c.newLinks, c.lostLinks, c.stillIsolated], [0, 1, 0]);
 });
 
@@ -164,6 +168,7 @@ test("anonymous answers can't be paired", () => {
   assert.equal(c.hasNetwork, false);
   assert.equal(c.respondents.checkedInBoth, null);
   assert.equal(c.respondents.after.attended, null);
+  assert.deepEqual(c.answered.after, { from: "2026-11-20T10:00:00Z", to: "2026-11-20T10:00:00Z" });
   assert.equal(c.ratings.find((r) => r.id === "felt_included").paired, null);
   assert.equal(c.newLinks, null);
 });

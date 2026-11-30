@@ -5,7 +5,7 @@
 // This file must not import from lib/ or core/data.js, so Node can test it.
 import { sessionNumbers, average } from "./numbers.js";
 import { KINDS, sessionQuestions, hasNetwork } from "./questions.js";
-import { checkIns, attendedCount, extraCheckIns, learningAnswers } from "./responses.js";
+import { checkIns, attendedCount, extraCheckIns, learningAnswers, answeredWindow } from "./responses.js";
 import { asksInteractions, isSingleActivity, sessionWord } from "./settings.js";
 import { RELATIONS } from "./network.js";
 
@@ -22,7 +22,7 @@ export function sessionReport(group, sessionNumber) {
   const responses = checkIns(group, session);
   const attended = attendedCount(group, session);
   const network = asksInteractions(group) && hasNetwork(session);
-  const times = responses.map((answer) => answer.answeredAt).filter(Boolean).sort();
+  const answered = answeredWindow(group, session);
 
   // Saved learning answers still show if the question was cleared afterwards.
   const learning = Boolean(session.learningQuestion) || learningAnswers(group, session).length > 0;
@@ -45,8 +45,8 @@ export function sessionReport(group, sessionNumber) {
       note: session.activityNote ?? null,
       goal: session.activityGoal ?? null,
       timing: session.checkInTiming ?? null,
-      answeredFrom: times[0] ?? null,
-      answeredTo: times.at(-1) ?? null,
+      answeredFrom: answered.from,
+      answeredTo: answered.to,
       questionIds: questions.map((q) => q.id),
     },
     participation: {

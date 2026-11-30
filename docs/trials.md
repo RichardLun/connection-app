@@ -129,6 +129,8 @@ the results screen). It reports only what was actually collected:
 For groups that meet regularly, the compare screen shows:
 
 - Who came and who answered each time, and how many checked in both times.
+- When each session's check-ins came in, and its check-in timing, in the
+  same words as the results screen.
 - For every rating question, on its own row: the average for everyone who
   answered each time (with how many), and the average for kids who answered
   both times (before, after, change, how many).

@@ -8,6 +8,13 @@ export function checkIns(group, session) {
   return session.answers.filter((answer) => session.present.includes(answer.personId));
 }
 
+// When the check-ins that count were answered: the first and last times,
+// or null before anyone checks in.
+export function answeredWindow(group, session) {
+  const times = checkIns(group, session).map((answer) => answer.answeredAt).filter(Boolean).sort();
+  return { from: times[0] ?? null, to: times.at(-1) ?? null };
+}
+
 // How many attended: the kids ticked as here, or for a group without names,
 // the number the leader typed in (null until they do).
 export function attendedCount(group, session) {
