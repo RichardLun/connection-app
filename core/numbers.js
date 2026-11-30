@@ -77,3 +77,12 @@ export function average(values) {
   }
   return total / values.length;
 }
+
+// What share of a total a count is, from 0 to 100: 5 of 16 is 31.25.
+// Null when the total is 0, because 0 out of 0 isn't a share of anything.
+export function percent(count, total) {
+  if (total === 0) {
+    return null;
+  }
+  return (100 * count) / total;
+}

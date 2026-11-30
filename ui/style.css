@@ -1489,9 +1489,131 @@ body.screen-privacy .doc li + li { margin-top: var(--s2); }
 
 /* == screen: results == */
 
+body.screen-results .crumb,
+body.screen-report .crumb { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+body.screen-results .crumb::before,
+body.screen-report .crumb::before { content: "‹"; content: "‹" / ""; font-size: 1.4em; line-height: 1; }
+body.screen-results .crumb:hover,
+body.screen-report .crumb:hover { color: var(--primary-dark); }
+body.screen-results .eyebrow,
+body.screen-report .eyebrow { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: 650; color: var(--muted); }
+
+body.screen-results .meta { display: flex; flex-wrap: wrap; gap: 4px 0; margin: var(--s2) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+body.screen-results .meta span + span::before { content: "·"; content: "·" / ""; margin: 0 8px; color: var(--muted); }
+
+body.screen-results .jump { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s4); }
+body.screen-results .jump a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+body.screen-results .jump a:hover { border-color: var(--primary); color: var(--primary-dark); }
+
+/* The AI overview (ui/overview.js) as a slim banner: title and button on
+   one line, the explanation and its note underneath. */
+body.screen-results .ai-overview { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s4); align-items: center; padding: var(--s3) var(--s5); background: var(--surface-2); box-shadow: none; }
+body.screen-results .ai-overview > h2 { grid-column: 1; margin: 0; font-size: var(--fs-md); }
+body.screen-results .ai-overview > p.muted:not(.overview-note) { grid-column: 1; margin: 0; font-size: var(--fs-sm); }
+body.screen-results .ai-overview > button { grid-column: 2; grid-row: 1 / span 2; }
+body.screen-results .ai-overview > .overview-text,
+body.screen-results .ai-overview > .overview-note { grid-column: 1 / -1; margin: 0; }
+body.screen-results .ai-overview > .overview-text:not(:empty) { margin-top: var(--s3); }
+
+body.screen-results .section-title,
+body.screen-report .section-title { margin: var(--s6) 0 var(--s3); }
+body.screen-results .section-title h2,
+body.screen-report .section-title h2 { margin: 0; }
+body.screen-results .section-title p,
+body.screen-report .section-title p { margin: 4px 0 0; color: var(--muted); }
+
+body.screen-results .stats.three,
+body.screen-report .stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body.screen-results .stats.two { grid-template-columns: 1fr 1fr; margin: 0; }
+body.screen-results .stat .value small { font-size: var(--fs-md); font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+body.screen-results .stat .label { display: flex; align-items: center; gap: 6px; }
+
+body.screen-results .picture-card .picture { max-width: 40rem; }
+body.screen-results .lock { display: flex; width: fit-content; margin: var(--s3) auto 0; white-space: normal; }
+body.screen-results .lock::before { content: ""; width: 9px; height: 7px; margin-top: 3px; border-radius: 2px; background: currentColor; box-shadow: 0 -4px 0 -1px var(--surface-2), 0 -5px 0 0 currentColor; }
+
+body.screen-results .measure + .measure { margin-top: var(--s5); }
+body.screen-results .split { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); font-size: var(--fs-sm); font-weight: 600; }
+body.screen-results .split b { font-size: var(--fs-lg); }
+body.screen-results .meter.pin { background: var(--context-bg); }
+
+body.screen-results .rating-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: var(--s4) 0 0; }
+body.screen-results .rating-head .big { font-size: var(--fs-3xl); font-weight: 750; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+body.screen-results .rating .card-head { flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; margin-bottom: 0; }
+body.screen-results .rating .card-head p { margin: 2px 0 0; }
+body.screen-results ul.scale { padding: 0; list-style: none; margin-bottom: 0; }
+body.screen-results .scale .col { position: relative; grid-template-rows: auto 64px auto; }
+body.screen-results .chip.ok::before,
+body.screen-report .chip.ok::before { content: "✓"; content: "✓" / ""; }
+
+body.screen-results #check-on { margin-top: var(--s6); }
+body.screen-results #check-on .alert { margin-top: 0; }
+body.screen-results #check-on .sub { display: block; font-size: var(--fs-sm); color: var(--muted); }
+body.screen-results #check-on .swatch { width: 9px; height: 9px; }
+
+body.screen-results .pager { display: flex; justify-content: space-between; gap: var(--s3); margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--line); }
+
+@media (max-width: 40rem) {
+  body.screen-results .stats.three,
+  body.screen-report .stats.three { gap: var(--s2); }
+  body.screen-results .stats.three .stat,
+  body.screen-report .stats.three .stat { padding: var(--s3); }
+  body.screen-results .stats.three .stat .value,
+  body.screen-report .stats.three .stat .value { font-size: var(--fs-xl); }
+  body.screen-results .stats.three .stat .value small { display: block; font-size: var(--fs-xs); }
+  body.screen-results .stats.three .stat .label,
+  body.screen-results .stats.three .stat .note,
+  body.screen-report .stats.three .stat .label { font-size: var(--fs-xs); }
+  body.screen-results .ai-overview { grid-template-columns: 1fr; }
+  body.screen-results .ai-overview > button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: var(--s2); }
+}
+
 /* == end == */
 
 /* == screen: report == */
+
+body.screen-report .page-head .actions { flex-wrap: wrap; }
+body.screen-report .page-head + p { margin-top: calc(-1 * var(--s3)); }
+body.screen-report .kv { margin-bottom: var(--s2); }
+body.screen-report table.asked { width: 100%; font-size: var(--fs-sm); }
+body.screen-report table.asked td:first-child { width: 10.5rem; }
+
+/* Each kind's card has its colour down the left edge. */
+body.screen-report .kind-section { border-left: 4px solid var(--interaction-solid); }
+body.screen-report .kind-section.belonging { border-left-color: var(--belonging-solid); }
+body.screen-report .kind-section.learning { border-left-color: var(--learning-solid); }
+body.screen-report .kind-section.feedback { border-left-color: var(--feedback-solid); }
+body.screen-report .kind-section.context { border-left-color: var(--context-solid); }
+body.screen-report .kind-section .section-title { margin-top: 0; }
+body.screen-report .network .stats { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+body.screen-report .network .stat { padding: var(--s3) var(--s4); box-shadow: none; background: var(--surface-2); }
+body.screen-report .network .stat .value { font-size: var(--fs-2xl); }
+body.screen-report .picture-wrap { margin: var(--s4) 0; }
+
+body.screen-report .question-result { padding: var(--s5) 0 var(--s2); }
+body.screen-report .question-result h3 { margin-bottom: 6px; }
+body.screen-report .question-result .chip { white-space: normal; }
+body.screen-report .counts-line { margin: var(--s3) 0 0; }
+
+/* Learning answers as short quotes. */
+body.screen-report ul.learning-answers { display: grid; gap: var(--s2); margin: var(--s3) 0; padding: 0; list-style: none; }
+body.screen-report ul.learning-answers li { padding: var(--s3) var(--s4); border-left: 3px solid var(--learning-solid); border-radius: var(--radius-sm); background: var(--surface-2); }
+
+@media (max-width: 40rem) {
+  body.screen-report .dist li { grid-template-columns: minmax(5.5rem, 8rem) 1fr 5.5rem; gap: var(--s2); }
+  body.screen-report table.asked td:first-child { width: 7.5rem; }
+}
+
+@media print {
+  body.screen-report .crumb,
+  body.screen-report .page-head + p { display: none; }
+  body.screen-report .kind-section { break-inside: auto; }
+  body.screen-report .question-result,
+  body.screen-report .stats,
+  body.screen-report .picture-wrap,
+  body.screen-report table.asked tr { break-inside: avoid; }
+  body.screen-report .chip { border: 1px solid currentColor; }
+}
 
 /* == end == */
 
