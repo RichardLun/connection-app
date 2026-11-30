@@ -67,9 +67,9 @@ export const QUESTIONS = {
     statusField: "knewBeforeStatus",
     source: "Connected",
     researchTested: false,
-    firstCheckInOnly: true,
+    askedOnce: true,
     purposeUnclear: true,
-    note: "A relationship from before the group, not an interaction today. Only asked at a kid's first check-in. Not used in any number yet.",
+    note: "A relationship from before the group, not an interaction today. Asked once per kid, at their first check-in in a session that asks it. Not used in any number yet.",
   },
   iis_circles: {
     kind: "belonging",
@@ -238,6 +238,13 @@ export function sessionQuestionIds(session, { learning = Boolean(session.learnin
 export function sessionQuestions(session, options) {
   return sessionQuestionIds(session, options).map((id) =>
     id === "learning" ? { ...QUESTIONS.learning, wording: session.learningQuestion ?? null } : QUESTIONS[id]);
+}
+
+// The questions one kid is asked. "Knew before" is asked once per kid, at
+// their first check-in in a session that asks it (answered or skipped).
+// person is null for a group without names.
+export function checkInQuestions(session, person) {
+  return sessionQuestions(session).filter((q) => !(q.askedOnce && person?.knewBeforeAsked));
 }
 
 export function asks(session, id) {

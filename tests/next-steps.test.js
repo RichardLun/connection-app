@@ -6,6 +6,7 @@ import { compareSessions } from "../core/compare.js";
 import { peopleToCheckOn } from "../core/insights.js";
 import { sessionReport } from "../core/report.js";
 import { reportCsv, sessionGexf } from "../core/exports.js";
+import { extraCheckIns, extraCheckInsWarning } from "../core/responses.js";
 import { sessionOverviewData, comparisonOverviewData } from "../core/overview.js";
 import { knownAnswerGroup, anonymousActivity } from "./fixtures/known-answer.js";
 
@@ -63,7 +64,7 @@ test("older check-ins without Nobody/Skip keep the paper rule", () => {
 test("the report keeps kinds apart and counts answered and skipped", () => {
   const report = sessionReport(knownAnswerGroup(), 1);
   assert.deepEqual(report.sections.map((s) => s.kind), ["belonging", "interaction", "learning", "feedback"]);
-  assert.deepEqual(report.participation, { attended: 6, checkedIn: 5, notCheckedIn: 1 });
+  assert.deepEqual(report.participation, { attended: 6, checkedIn: 5, notCheckedIn: 1, extraCheckIns: 0 });
   assert.equal(report.activity.answeredFrom, "2026-11-02T16:01:00Z");
   assert.equal(report.activity.answeredTo, "2026-11-02T16:05:00Z");
   const q = Object.fromEntries(report.sections.flatMap((s) => s.questions).map((r) => [r.id, r]));
@@ -108,13 +109,32 @@ test("learning answers stay under the wording they were given, even after the qu
 test("a survey without names reports only what was collected", () => {
   const report = sessionReport(anonymousActivity(), 1);
   assert.equal(report.activity.word, "Activity");
-  assert.deepEqual(report.participation, { attended: 10, checkedIn: 3, notCheckedIn: 7 });
+  assert.deepEqual(report.participation, { attended: 10, checkedIn: 3, notCheckedIn: 7, extraCheckIns: 0 });
   assert.equal(report.network, null);
   assert.match(report.noNetworkNote, /can't show who is connected to whom/);
   assert.deepEqual(report.sections.map((s) => s.kind), ["belonging", "interaction", "feedback"]);
   const included = report.sections[0].questions[0];
   assert.deepEqual([included.answered, included.skipped], [2, 1]);
   assertClose(included.average, 4.5);
+});
+
+test("more anonymous check-ins than kids who took part gets a warning, not a quiet 0", () => {
+  const group = anonymousActivity();
+  const session = group.sessions[0];
+  session.attendedCount = 2;
+  assert.equal(extraCheckIns(group, session), 1);
+  assert.deepEqual(sessionReport(group, 1).participation, { attended: 2, checkedIn: 3, notCheckedIn: 0, extraCheckIns: 1 });
+  assert.match(extraCheckInsWarning(1), /^1 more check-in than kids who took part\. Some kids may have checked in twice/);
+  assert.match(extraCheckInsWarning(2), /^2 more check-ins than kids who took part\./);
+  assert.equal(extraCheckInsWarning(0), null);
+  session.attendedCount = 3;
+  assert.equal(extraCheckIns(group, session), 0);
+  session.attendedCount = null;
+  assert.equal(extraCheckIns(group, session), 0, "nothing to compare until the number is typed in");
+  // Named check-ins only count kids marked as here, so they never go over.
+  const named = knownAnswerGroup();
+  named.sessions[0].present = ["k1"];
+  assert.equal(extraCheckIns(named, named.sessions[0]), 0);
 });
 
 test("comparisons show who answered, both averages, and what changed", () => {
@@ -134,6 +154,10 @@ test("comparisons show who answered, both averages, and what changed", () => {
   assert.deepEqual(identification.paired, { before: 5, after: 6, change: 1, count: 1 });
   assert.deepEqual(c.questions, { same: false, onlyBefore: ["new_partner", "easier_next_time"], onlyAfter: [] });
   assert.deepEqual(c.timing, { before: "end_of_session", after: "right_after_activity", same: false });
+  assert.deepEqual(c.answered, {
+    before: { from: "2026-11-02T16:01:00Z", to: "2026-11-02T16:05:00Z" },
+    after: { from: "2026-11-09T16:00:00Z", to: "2026-11-09T16:02:00Z" },
+  });
   assert.deepEqual([c.newLinks, c.lostLinks, c.stillIsolated], [0, 1, 0]);
 });
 
@@ -144,6 +168,7 @@ test("anonymous answers can't be paired", () => {
   assert.equal(c.hasNetwork, false);
   assert.equal(c.respondents.checkedInBoth, null);
   assert.equal(c.respondents.after.attended, null);
+  assert.deepEqual(c.answered.after, { from: "2026-11-20T10:00:00Z", to: "2026-11-20T10:00:00Z" });
   assert.equal(c.ratings.find((r) => r.id === "felt_included").paired, null);
   assert.equal(c.newLinks, null);
 });
@@ -160,16 +185,34 @@ test("group-only groups never single out a kid", () => {
 
 test("the CSV has group-level numbers only, and can't run formulas", () => {
   const group = knownAnswerGroup();
+  group.sessions[0].activityNote = "Played in the hall";
   const csv = reportCsv(sessionReport(group, 1));
   for (const person of group.people) {
     assert.ok(!csv.includes(person.name), `must not include ${person.name}`);
     assert.ok(!csv.includes(`${person.id},`), `must not include ${person.id}`);
   }
   assert.ok(!csv.includes("Invite them"), "learning answer text stays on the report screen");
-  assert.match(csv, /\r\nparticipation,,,,attended,6\r\n/);
+  const [header, ...rows] = csv.trimEnd().split("\r\n");
+  const context = "Known answer,1,2026-11-02,small_groups_leader_chose,end_of_session,";
+  assert.equal(header, "group,session,date,activity_type,check_in_timing,section,kind,question_id,question,measure,value");
+  assert.ok(rows.every((row) => row.startsWith(context)), "every row says which group and session it's from");
+  assert.ok(rows.includes(`${context}participation,,,,attended,6`));
+  assert.ok(rows.includes(`${context}participation,,,,not_checked_in,1`));
+  assert.ok(rows.includes(`${context}activity,,,,activity_note,Played in the hall`));
+  assert.ok(!csv.includes("more_check_ins"), "only when more check-ins came in than kids attended");
   assert.match(csv, /,'=Demonstrate the activity first\r\n/);
-  assert.match(csv, /belonging,belonging,iis_circles,.*,average_1_to_7,4\.25\r\n/);
-  assert.match(csv, /interaction,interaction,worked_with,.*,skipped,2\r\n/);
+  assert.match(csv, /,belonging,belonging,iis_circles,.*,average_1_to_7,4\.25\r\n/);
+  assert.match(csv, /,interaction,interaction,worked_with,.*,skipped,2\r\n/);
+});
+
+test("a single activity's CSV says activity on every row, and keeps extra check-ins", () => {
+  const group = anonymousActivity();
+  group.sessions[0].attendedCount = 2;
+  const rows = reportCsv(sessionReport(group, 1)).trimEnd().split("\r\n").slice(1);
+  const context = "Anonymous activity,activity,2026-11-20,pairs,right_after_activity,";
+  assert.ok(rows.every((row) => row.startsWith(context)));
+  assert.ok(rows.includes(`${context}participation,,,,not_checked_in,0`));
+  assert.ok(rows.includes(`${context}participation,,,,more_check_ins_than_attended,1`));
 });
 
 test("GEXF keeps everyone, leaves out names and labels the relation", () => {

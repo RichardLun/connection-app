@@ -1,5 +1,6 @@
 // Turns one session's ticks into a network: who is linked to whom.
-// The rules are in Step 5 of docs/build-steps.md.
+// The rules are in Step 5 of docs/build-steps.md. "Knew before" is the one
+// exception: it's about the whole group, not one session (see below).
 // This file must not import from lib/ or core/data.js, so Node can test it.
 
 // Which ticks make a link. "either" (worked with or talked to) is the
@@ -9,7 +10,7 @@ export const RELATIONS = {
   either: { label: "Worked with or talked to (either kid said so)", ticks: ["workedWith", "talkedTo"], statuses: ["workedWithStatus", "talkedToStatus"] },
   worked: { label: "Worked with (either kid said so)", ticks: ["workedWith"], statuses: ["workedWithStatus"] },
   talked: { label: "Talked to (either kid said so)", ticks: ["talkedTo"], statuses: ["talkedToStatus"] },
-  knew: { label: "Knew before joining (either kid said so)", ticks: ["knewBefore"], statuses: ["knewBeforeStatus"] },
+  knew: { label: "Knew before joining (either kid said so)", ticks: ["knewBefore"], statuses: ["knewBeforeStatus"], wholeGroup: true },
 };
 
 export function buildNetwork(group, sessionNumber, { relation = "either" } = {}) {
@@ -18,14 +19,18 @@ export function buildNetwork(group, sessionNumber, { relation = "either" } = {})
   const rule = RELATIONS[relation];
   if (!rule) throw new Error(`Unknown relation ${relation}`);
 
+  // Who knew who before joining doesn't depend on who came today: everyone in
+  // the group is in it, here or not, with the answers from every session so
+  // far, because each kid is only asked once.
+  const sessions = rule.wholeGroup ? group.sessions.filter((s) => s.number <= sessionNumber) : [session];
   // Copied first, because sort() changes the list it's called on and we
   // don't want to reorder the group's own data.
-  const people = [...session.present].sort();
+  const people = rule.wholeGroup ? group.people.map((p) => p.id).sort() : [...session.present].sort();
 
   // One entry per pair of kids, so two kids tapping each other still make
   // only one link.
   const linksByPair = new Map();
-  for (const tick of session.ticks) {
+  for (const tick of sessions.flatMap((s) => s.ticks)) {
     // Knowing someone before doesn't count unless asked for: the network is
     // about this session.
     if (!rule.ticks.some((field) => tick[field])) continue;
@@ -55,11 +60,11 @@ export function buildNetwork(group, sessionNumber, { relation = "either" } = {})
   // Nobody linked to a kid only makes them an isolate if they answered the
   // "who" question(s) themselves. Skipping, being away or not checking in
   // leaves it unknown, because a blank isn't the same as "nobody".
+  const answers = sessions.flatMap((s) => s.answers);
   const status = {};
   for (const id of people) {
-    const answer = session.answers.find((row) => row.personId === id);
     if (degree[id] > 0) status[id] = "connected";
-    else if (answer !== undefined && answeredWho(answer, relation)) status[id] = "isolate";
+    else if (answers.some((row) => row.personId === id && answeredWho(row, relation))) status[id] = "isolate";
     else status[id] = "unknown";
   }
 

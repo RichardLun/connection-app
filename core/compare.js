@@ -5,7 +5,7 @@
 import { buildNetwork } from "./network.js";
 import { average } from "./numbers.js";
 import { QUESTIONS, RATING_IDS, sessionQuestionIds, questionDifferences, hasNetwork } from "./questions.js";
-import { attendedCount, checkIns } from "./responses.js";
+import { attendedCount, checkIns, answeredWindow } from "./responses.js";
 
 // The rating questions the warning sentence reads, with the words it uses.
 const WARNING_NAMES = {
@@ -50,6 +50,8 @@ export function compareSessions(group, a = firstSession(group), b = lastSession(
       after: sessionB.checkInTiming ?? null,
       same: (sessionA.checkInTiming ?? null) === (sessionB.checkInTiming ?? null),
     },
+    // When each session's check-ins came in, as on the results screen.
+    answered: { before: answeredWindow(group, sessionA), after: answeredWindow(group, sessionB) },
   };
   comparison.warning = network ? warningSentence(comparison) : null;
   return comparison;

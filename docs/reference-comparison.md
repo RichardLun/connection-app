@@ -81,8 +81,10 @@ up (`docs/survey-comparison.md`, item 6).
 
 ### Design questions for Richard
 
-None of these is a calculation error, and nothing has been changed. Each
-could make the answers mean something other than what the screens say.
+None of these is a calculation error. Each could make the answers mean
+something other than what the screens say. The first two were fixed on 30
+November 2026 (gaps 1 and 2 in `docs/next-steps-status.md`); the other three
+are still open.
 
 1. **"Today" in the questions, but check-ins can be on another day.** The
    who-questions ask "Who did you work with today?" and "Who did you talk to
@@ -92,6 +94,8 @@ could make the answers mean something other than what the screens say.
    would answer about the wrong day. *Fix:* don't offer "another day" when a
    session asks a "today" question, or add new question ids worded "during
    the activity" (the catalog rule: changed wording gets a new id).
+   *Fixed:* new sessions offer "Later the same day" instead; sessions that
+   already chose the old option keep it.
 2. **"Knew before" can be missed or cut short.** It's asked only at a kid's
    first check-in in the group (`checkedInBefore` in `ui/checkin.js`), even if
    that check-in didn't include the question, so a group that adds it later
@@ -102,6 +106,7 @@ could make the answers mean something other than what the screens say.
    who first checked in that session. It isn't used in any number yet.
    *Fix:* ask it at a kid's first check-in that includes the question; build
    the "knew before" network across all sessions, with every group member.
+   *Fixed:* both, as suggested.
 3. **Names are always in alphabetical order.** The same kids are at the top
    of every list, every session. On a long list, people tend to pick names
    near the top more often, so those kids could get more links just from
