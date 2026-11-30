@@ -243,9 +243,8 @@ header.top a.help {
   background-image: radial-gradient(circle, transparent 9.25px, currentColor 9.75px 11.25px, transparent 11.75px);
 }
 
-/* Who's signed in, and Sign out (added by auth.js). It goes last. */
+/* Who's signed in, and Sign out (added at the end by auth.js). */
 header.top .leader {
-  order: 1;
   display: flex;
   flex: 0 1 auto;
   align-items: center;
@@ -1160,7 +1159,17 @@ ol.steps li { margin-bottom: var(--s2); }
 @media (max-width: 40rem) {
   header.top { min-height: 56px; padding: var(--s1) var(--s3); gap: 2px; }
   header.top .leader { margin-left: var(--s1); padding-left: var(--s2); gap: var(--s1); }
-  header.top .leader-email { display: none; }
+  /* Too long for a phone, so only screen readers get the email; the
+     first letter shows instead. */
+  header.top .leader-email {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   header.top .leader button.plain { padding: 0 var(--s2); }
 
   main { padding: var(--s4) var(--s4) var(--s6); }
@@ -1192,6 +1201,12 @@ ol.steps li { margin-bottom: var(--s2); }
   .pickers {
     grid-template-columns: 1fr;
   }
+}
+
+/* On the narrowest phones only the mark shows, so every icon stays 44px.
+   The name is still there for screen readers. */
+@media (max-width: 24rem) {
+  header.top > a:first-child { justify-content: center; min-width: var(--tap); gap: 0; font-size: 0; }
 }
 
 @media (min-width: 60rem) {
