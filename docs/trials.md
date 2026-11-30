@@ -109,9 +109,13 @@ the results screen). It reports only what was actually collected:
   saved with the session. For example, if kids want clearer instructions,
   staff might demonstrate the activity first next time, then ask for
   feedback afterwards.
-- **Download CSV**: one row per number (`section, kind, question_id,
-  question, measure, value`): group-level numbers and the staff notes only.
-  No names, ids, individual answers or learning-answer text. Text that a
+- **Download CSV**: one row per number (`group, session, date,
+  activity_type, check_in_timing, section, kind, question_id, question,
+  measure, value`). The first five columns repeat on every row (`session`
+  is `activity` for a single activity), so CSVs pasted together can still
+  be told apart. Group-level numbers (including how many didn't check in,
+  and any extra check-ins), the activity note and the staff notes only. No
+  names, ids, individual answers or learning-answer text. Text that a
   spreadsheet could run as a formula gets a `'` in front.
 - **Download GEXF**: the network for Gephi, one kind of connection per file
   (see `docs/reference-comparison.md`). It has every connection, with kids

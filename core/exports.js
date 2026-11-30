@@ -9,19 +9,23 @@ import { showsIndividuals } from "./settings.js";
 const NETWORK_MEASURES = ["present", "answered", "links", "density", "isolates", "unknown", "centralization", "averageLinks"];
 
 // One row per number, so it opens cleanly in a spreadsheet and the rows
-// can be filtered by section or kind.
+// can be filtered by section or kind. Every row starts with the group,
+// session, date, activity type and check-in timing, so rows from several
+// CSVs pasted together can still be told apart.
 export function reportCsv(report) {
-  const rows = [["section", "kind", "question_id", "question", "measure", "value"]];
-  const add = (section, kind, id, question, measure, value) =>
-    rows.push([section, kind, id, question, measure, value ?? ""]);
-
   const a = report.activity;
+  const context = [report.group.name, report.group.type === "single_activity" ? "activity" : a.number, a.date, a.activityType, a.timing];
+  const rows = [["group", "session", "date", "activity_type", "check_in_timing", "section", "kind", "question_id", "question", "measure", "value"]];
+  const add = (section, kind, id, question, measure, value) =>
+    rows.push([...context.map((cell) => cell ?? ""), section, kind, id, question, measure, value ?? ""]);
+
   add("activity", "", "", "", "group", report.group.name);
   add("activity", "", "", "", "group_type", report.group.type);
   add("activity", "", "", "", "check_in_mode", report.group.checkInMode);
   add("activity", "", "", "", a.word.toLowerCase(), a.number);
   add("activity", "", "", "", "date", a.date);
   add("activity", "", "", "", "activity_type", a.activityType);
+  add("activity", "", "", "", "activity_note", a.note);
   add("activity", "", "", "", "activity_goal", a.goal);
   add("activity", "", "", "", "check_in_timing", a.timing);
   add("activity", "", "", "", "first_check_in_at", a.answeredFrom);
@@ -29,6 +33,10 @@ export function reportCsv(report) {
   add("activity", "", "", "", "questions_asked", a.questionIds.join(" "));
   add("participation", "", "", "", "attended", report.participation.attended);
   add("participation", "", "", "", "checked_in", report.participation.checkedIn);
+  add("participation", "", "", "", "not_checked_in", report.participation.notCheckedIn);
+  if (report.participation.extraCheckIns) {
+    add("participation", "", "", "", "more_check_ins_than_attended", report.participation.extraCheckIns);
+  }
 
   for (const section of report.sections) {
     for (const q of section.questions) {

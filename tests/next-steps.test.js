@@ -180,16 +180,34 @@ test("group-only groups never single out a kid", () => {
 
 test("the CSV has group-level numbers only, and can't run formulas", () => {
   const group = knownAnswerGroup();
+  group.sessions[0].activityNote = "Played in the hall";
   const csv = reportCsv(sessionReport(group, 1));
   for (const person of group.people) {
     assert.ok(!csv.includes(person.name), `must not include ${person.name}`);
     assert.ok(!csv.includes(`${person.id},`), `must not include ${person.id}`);
   }
   assert.ok(!csv.includes("Invite them"), "learning answer text stays on the report screen");
-  assert.match(csv, /\r\nparticipation,,,,attended,6\r\n/);
+  const [header, ...rows] = csv.trimEnd().split("\r\n");
+  const context = "Known answer,1,2026-11-02,small_groups_leader_chose,end_of_session,";
+  assert.equal(header, "group,session,date,activity_type,check_in_timing,section,kind,question_id,question,measure,value");
+  assert.ok(rows.every((row) => row.startsWith(context)), "every row says which group and session it's from");
+  assert.ok(rows.includes(`${context}participation,,,,attended,6`));
+  assert.ok(rows.includes(`${context}participation,,,,not_checked_in,1`));
+  assert.ok(rows.includes(`${context}activity,,,,activity_note,Played in the hall`));
+  assert.ok(!csv.includes("more_check_ins"), "only when more check-ins came in than kids attended");
   assert.match(csv, /,'=Demonstrate the activity first\r\n/);
-  assert.match(csv, /belonging,belonging,iis_circles,.*,average_1_to_7,4\.25\r\n/);
-  assert.match(csv, /interaction,interaction,worked_with,.*,skipped,2\r\n/);
+  assert.match(csv, /,belonging,belonging,iis_circles,.*,average_1_to_7,4\.25\r\n/);
+  assert.match(csv, /,interaction,interaction,worked_with,.*,skipped,2\r\n/);
+});
+
+test("a single activity's CSV says activity on every row, and keeps extra check-ins", () => {
+  const group = anonymousActivity();
+  group.sessions[0].attendedCount = 2;
+  const rows = reportCsv(sessionReport(group, 1)).trimEnd().split("\r\n").slice(1);
+  const context = "Anonymous activity,activity,2026-11-20,pairs,right_after_activity,";
+  assert.ok(rows.every((row) => row.startsWith(context)));
+  assert.ok(rows.includes(`${context}participation,,,,not_checked_in,0`));
+  assert.ok(rows.includes(`${context}participation,,,,more_check_ins_than_attended,1`));
 });
 
 test("GEXF keeps everyone, leaves out names and labels the relation", () => {
