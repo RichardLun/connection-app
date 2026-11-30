@@ -10,26 +10,109 @@
 <body class="screen-welcome">
   <!-- No help icon here, because it would just link back to this page. -->
   <header class="top"><a href="groups.html">Connected</a></header>
-  <main>
-    <h1>Welcome to Connected, a measurement tool for group connection!</h1>
-    <h2>What it is</h2>
-    <p>Connected helps you see how connected a group is, for a single activity or across the meetings of a group that meets regularly.</p>
-    <p>It keeps three things separate: who worked or talked with whom, how kids feel about the group, and what they learned. They're never added up into one score, because a quiet kid may still feel they belong.</p>
-    <h2>How it works</h2>
-    <ol class="steps">
-      <li>Sign in, or create a leader account. Kids never need one.</li>
-      <li>Create a group, choose how it will use Connected, then open it. To lead a group with someone else, send them an invite link from the group's page.</li>
-      <li>Add people to your group!</li>
-      <li>Start a session and pick the questions to ask. You can add an activity goal and a learning question too.</li>
-      <li>Mark who's present.</li>
-      <li>Have kids check in on their own phones by scanning a QR code, or one at a time on your device! Depending on the group, check-ins ask who kids worked with and talked to, how connected they feel to the group, and what they learned.</li>
-      <li>See the results based on the check-ins: how many connections occurred, how connected kids feel, and more. They're shown as both numbers and a network picture.</li>
-      <li>See how connected the group is as a whole. If you chose leader support for the group, warnings also show which kids might need help connecting.</li>
-      <li>Open the group report to note what you'll try next time, and download or print it for staff.</li>
-      <li>For a group that meets regularly, once you've completed two or more sessions, you can compare them to see changes across time.</li>
-    </ol>
-    <p>Happy connecting!</p>
-    <div class="actions"><a class="button" id="get-started" href="groups.html">Get started</a></div>
+  <main class="wide">
+    <section class="hero">
+      <div>
+        <img class="hero-mark" src="favicon.svg" alt="" width="64" height="64">
+        <p class="eyebrow">Welcome to Connected</p>
+        <h1>See how connected your group is</h1>
+        <p class="lead">Kids check in on a phone after an activity, and you see who connected, how they feel about the group and what they learned, for a single activity or across the meetings of a group that meets regularly.</p>
+        <div class="actions"><a class="button lg" id="get-started" href="groups.html">Get started</a></div>
+        <p class="small muted">For group leaders. Kids never need an account.</p>
+      </div>
+      <!-- A made-up network, just for decoration: the same idea as the
+           picture on the results screen. -->
+      <svg class="hero-art" viewBox="0 0 360 280" aria-hidden="true" focusable="false">
+        <circle class="soft-me" cx="140" cy="140" r="120"/>
+        <circle class="soft-group" cx="230" cy="140" r="110"/>
+        <g class="edges">
+          <line x1="78" y1="96" x2="128" y2="58"/>
+          <line x1="128" y1="58" x2="146" y2="126"/>
+          <line x1="146" y1="126" x2="78" y2="96"/>
+          <line x1="78" y1="96" x2="90" y2="176"/>
+          <line x1="90" y1="176" x2="146" y2="126"/>
+          <line x1="146" y1="126" x2="196" y2="146"/>
+          <line x1="196" y1="146" x2="246" y2="166"/>
+          <line x1="254" y1="74" x2="300" y2="124"/>
+          <line x1="300" y1="124" x2="246" y2="166"/>
+          <line x1="246" y1="166" x2="254" y2="74"/>
+          <line x1="246" y1="166" x2="288" y2="210"/>
+          <line x1="288" y1="210" x2="300" y2="124"/>
+          <line x1="90" y1="176" x2="176" y2="226"/>
+          <line x1="176" y1="226" x2="246" y2="166"/>
+          <line class="new" x1="196" y1="146" x2="254" y2="74"/>
+        </g>
+        <g class="dots">
+          <circle cx="78" cy="96" r="15"/>
+          <circle cx="128" cy="58" r="12"/>
+          <circle cx="146" cy="126" r="17"/>
+          <circle cx="90" cy="176" r="13"/>
+          <circle cx="196" cy="146" r="14"/>
+          <circle cx="254" cy="74" r="13"/>
+          <circle cx="300" cy="124" r="15"/>
+          <circle cx="246" cy="166" r="18"/>
+          <circle cx="288" cy="210" r="12"/>
+          <circle cx="176" cy="226" r="12"/>
+        </g>
+      </svg>
+    </section>
+
+    <section aria-labelledby="how-title">
+      <h2 id="how-title">How a session works</h2>
+      <ol class="how">
+        <li>
+          <span class="how-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <h3>Create a group</h3>
+          <p>Add the kids' names and choose how the group will use Connected. To lead it with someone else, send them an invite link from the group's page.</p>
+        </li>
+        <li>
+          <span class="how-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg></span>
+          <h3>Start a session</h3>
+          <p>Pick the questions to ask, add an activity goal or a learning question if you like, and mark who's here.</p>
+        </li>
+        <li>
+          <span class="how-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17.5 21H21v-3.5"/></svg></span>
+          <h3>Kids scan the QR code</h3>
+          <p>Each kid checks in on their own phone, or one at a time on your device. They never need an account.</p>
+        </li>
+        <li>
+          <span class="how-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="5.5" r="2.5"/><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M10.8 7.8 6.7 15.2M13.2 7.8l4.1 7.4M8 17.5h8"/></svg></span>
+          <h3>See the results</h3>
+          <p>Numbers and a network picture, then a group report to print for staff. After two sessions, compare them to see what changed.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="see-title">
+      <h2 id="see-title">What you'll see</h2>
+      <div class="kind-cards">
+        <article class="card kind-card is-interaction">
+          <span class="kind kind-interaction">Interaction</span>
+          <h3>Who connected</h3>
+          <p>Who worked or talked with whom, as numbers and a network picture.</p>
+        </article>
+        <article class="card kind-card is-belonging">
+          <span class="kind kind-belonging">Belonging</span>
+          <h3>How kids feel</h3>
+          <p>How connected kids feel to the group, and how that changes over time.</p>
+        </article>
+        <article class="card kind-card is-learning">
+          <span class="kind kind-learning">Learning</span>
+          <h3>What they learned</h3>
+          <p>What kids can name or do after the activity.</p>
+        </article>
+      </div>
+      <p class="never"><strong>Never added into one score.</strong> Each kind is shown on its own, because a quiet kid may still feel they belong. If you choose leader support for a group, warnings also show which kids might need help connecting.</p>
+    </section>
+
+    <section class="card privacy-card" aria-labelledby="privacy-title">
+      <span class="privacy-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      <div>
+        <h2 id="privacy-title">Kids' answers stay with their leaders</h2>
+        <p>Kids don't have accounts, and Connected never asks for their contact details. In the app, only a group's leaders can see its names and answers, and downloads never include names.</p>
+        <p><a href="privacy.html">What Connected keeps, and who can see it</a></p>
+      </div>
+    </section>
   </main>
   <footer class="site"><a href="privacy.html">Privacy</a></footer>
   <script type="module" src="welcome.js"></script>
