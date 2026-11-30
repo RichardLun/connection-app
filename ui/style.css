@@ -1481,6 +1481,89 @@ body.screen-privacy .doc li + li { margin-top: var(--s2); }
 
 /* == screen: session == */
 
+body.screen-session .crumb { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+body.screen-session .crumb:hover { color: var(--primary-dark); text-decoration: underline; }
+body.screen-session .icon { flex: none; vertical-align: -0.2em; }
+body.screen-session :is(button, .button) .icon { margin-right: 6px; }
+body.screen-session .eyebrow { margin: 0 0 var(--s1); font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+body.screen-session .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+body.screen-session .page-head .note { margin: var(--s2) 0 0; color: var(--ink-2); }
+body.screen-session .live-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+/* Who's here, then check in, then results. */
+body.screen-session .stepper { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s5); padding: 0; list-style: none; }
+body.screen-session .stepper li { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); font-weight: 650; color: var(--ink-2); white-space: nowrap; }
+body.screen-session .stepper .n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--context-bg); color: var(--context); font-size: var(--fs-sm); }
+body.screen-session .stepper .n .icon { width: 16px; height: 16px; }
+body.screen-session .stepper li.done .n { background: var(--success-bg); color: var(--success); }
+body.screen-session .stepper li.now { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+body.screen-session .stepper li.now .n { background: var(--primary); color: #fff; }
+
+/* One column on phones; on a big screen the QR code stays in view on the right. */
+body.screen-session .live { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+body.screen-session .live > * { min-width: 0; margin: 0; }
+
+body.screen-session .big-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin: 0 0 var(--s3); }
+body.screen-session .big-count b { font-size: var(--fs-3xl); font-weight: 750; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+body.screen-session .big-count span { color: var(--ink-2); font-weight: 600; }
+body.screen-session .progress.lg { height: 14px; }
+body.screen-session .people-title { margin: var(--s5) 0 var(--s2); font-size: var(--fs-sm); font-weight: 650; color: var(--ink-2); }
+body.screen-session .people { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+body.screen-session .person { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface-2); font-size: var(--fs-sm); font-weight: 600; }
+body.screen-session .person .avatar { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); font-size: 11px; font-weight: 700; }
+body.screen-session .person.done { border-color: var(--success-line); background: var(--success-bg); color: var(--success); }
+body.screen-session .person.done .avatar { background: transparent; color: var(--success); }
+body.screen-session .warning > p { margin: 0 0 var(--s2); }
+
+body.screen-session .qr-card { text-align: center; }
+body.screen-session .qr-card > h2 { margin-bottom: var(--s1); }
+body.screen-session .qr-card > p.muted { margin-top: 0; }
+body.screen-session .qr-frame { display: inline-block; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow-1); }
+body.screen-session .qr-frame .qr { width: min(17rem, 64vw); max-width: none; }
+body.screen-session .qr-card .actions { justify-content: center; }
+body.screen-session .qr-card label { text-align: left; font-size: var(--fs-sm); }
+body.screen-session .link-box { display: flex; align-items: center; gap: var(--s2); padding: 4px 4px 4px 14px; border: 1.5px solid var(--line-strong); border-radius: var(--pill); background: var(--surface-2); }
+body.screen-session .link-box input { flex: 1; min-width: 0; min-height: 36px; padding: 0; border: 0; background: transparent; font-size: var(--fs-sm); color: var(--ink-2); text-overflow: ellipsis; }
+body.screen-session .link-box button { flex: none; border-radius: var(--pill); }
+body.screen-session .qr-card p[role="status"]:empty { display: none; }
+body.screen-session .this-device { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
+body.screen-session .this-device p { margin: 4px 0 0; }
+
+body.screen-session .card-head .count { color: var(--muted); font-weight: 600; }
+body.screen-session .name-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--s2); }
+body.screen-session .name-grid label.checkbox { gap: 10px; padding: 0 12px; border: 1.5px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 600; color: var(--ink-2); }
+body.screen-session .name-grid label.checkbox:hover { border-color: var(--control); }
+body.screen-session .name-grid label.checkbox:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--ink); }
+body.screen-session .name-grid span { min-width: 0; overflow-wrap: anywhere; }
+body.screen-session .headcount { display: flex; gap: var(--s2); max-width: 20rem; }
+body.screen-session .headcount input { flex: 1; }
+body.screen-session details.disclose .body > :first-child { margin-top: 0; }
+body.screen-session details.disclose .list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+
+/* The QR code on its own, as big as the screen allows, for a projector. */
+body.screen-session dialog.qr-full { width: 100vw; max-width: none; height: 100vh; max-height: none; margin: 0; padding: var(--s5); border: 0; background: #fff; text-align: center; }
+body.screen-session dialog.qr-full[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); }
+body.screen-session dialog.qr-full h2 { margin: 0; font-size: clamp(1.75rem, 4vw, 3rem); }
+body.screen-session dialog.qr-full p { margin: 0; color: var(--ink-2); font-size: var(--fs-lg); }
+body.screen-session dialog.qr-full .qr { width: min(100vh - 15rem, 92vw); max-width: none; }
+
+@media (min-width: 60rem) {
+  body.screen-session .live { grid-template-columns: minmax(0, 1fr) 24rem; }
+  body.screen-session .live > * { grid-column: 1; }
+  body.screen-session .live > .qr-card { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 80px; }
+}
+
+@media (max-width: 59.99rem) {
+  body.screen-session .page-head .desk-only { display: none; }
+}
+
+@media (max-width: 40rem) {
+  body.screen-session .stepper { flex-wrap: nowrap; gap: 6px; overflow-x: auto; }
+  body.screen-session .stepper li { gap: 6px; padding: 4px 10px 4px 4px; font-size: var(--fs-sm); }
+  body.screen-session .stepper .n { width: 24px; height: 24px; }
+  body.screen-session .step-count { display: none; }
+}
+
 /* == end == */
 
 /* == screen: checkin == */
