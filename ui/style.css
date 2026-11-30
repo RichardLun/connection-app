@@ -1334,6 +1334,8 @@ body.screen-results .meter.pin { background: var(--context-bg); }
 
 body.screen-results .rating-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: var(--s4) 0 0; }
 body.screen-results .rating-head .big { font-size: var(--fs-3xl); font-weight: 750; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+body.screen-results .rating .card-head { flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; margin-bottom: 0; }
+body.screen-results .rating .card-head p { margin: 2px 0 0; }
 body.screen-results ul.scale { padding: 0; list-style: none; margin-bottom: 0; }
 body.screen-results .scale .col { position: relative; grid-template-rows: auto 64px auto; }
 body.screen-results .chip.ok::before,
