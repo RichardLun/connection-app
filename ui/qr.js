@@ -1,7 +1,7 @@
 // Draws a QR code. Kids scan it with their phone's camera to open the
 // check-in, so nobody has to type a long address.
-// The library comes from esm.sh, the same way lib/supabase.js loads Supabase.
-import qrcode from "https://esm.sh/qrcode-generator@1.4.4";
+// The library is bundled in lib/vendor (see lib/vendor/README.md), like Supabase.
+import qrcode from "../lib/vendor/qrcode-generator.mjs";
 import { svgEl } from "./app.js";
 
 // Returns a picture of a QR code that opens link. Make the link with
