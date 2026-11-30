@@ -1259,11 +1259,216 @@ ol.steps li { margin-bottom: var(--s2); }
    (see the top of this file). */
 
 /* == screen: welcome == */
+/* A hero with the mark, four steps, the three kinds and a privacy note. One
+   column on phones; the steps and kinds spread out on wider screens. */
+body.screen-welcome {
+  background:
+    radial-gradient(60rem 32rem at 0% -10%, var(--primary-soft) 0, transparent 60%),
+    radial-gradient(48rem 30rem at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0, transparent 60%),
+    var(--bg);
+  background-repeat: no-repeat;
+}
+body.screen-welcome main { max-width: 68rem; }
+body.screen-welcome .hero { display: grid; gap: var(--s6); align-items: center; padding: var(--s4) 0 var(--s5); }
+body.screen-welcome .hero-mark { display: block; width: 56px; height: 56px; }
+body.screen-welcome .eyebrow {
+  margin: var(--s4) 0 var(--s2);
+  color: var(--primary-dark);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+body.screen-welcome .hero h1 { max-width: 15ch; margin: 0 0 var(--s4); font-size: clamp(2.125rem, 7vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; }
+body.screen-welcome .lead { max-width: 36rem; margin: 0 0 var(--s5); color: var(--ink-2); font-size: var(--fs-lg); }
+body.screen-welcome .hero .actions { margin: 0 0 var(--s3); }
+body.screen-welcome .hero .small { margin: 0; }
+body.screen-welcome .hero-art { display: none; }
+body.screen-welcome .hero-art .soft-me { fill: var(--primary-soft); }
+body.screen-welcome .hero-art .soft-group { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
+body.screen-welcome .hero-art .edges { stroke: var(--edge); stroke-width: 3; stroke-linecap: round; }
+body.screen-welcome .hero-art .edges .new { stroke: var(--edge-new); stroke-dasharray: 7 7; }
+body.screen-welcome .hero-art .dots { fill: var(--dot-connected); stroke: var(--surface); stroke-width: 4; }
+@media (min-width: 60rem) {
+  body.screen-welcome .hero { grid-template-columns: 1.15fr 0.85fr; padding: var(--s6) 0; }
+  body.screen-welcome .hero-art { display: block; width: 100%; max-width: 26rem; justify-self: end; }
+}
 
+/* How a session works: numbered steps, each with an icon. */
+body.screen-welcome ol.how { counter-reset: step; display: grid; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+body.screen-welcome ol.how > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--s4);
+  align-content: start;
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+body.screen-welcome .how-icon {
+  position: relative;
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+body.screen-welcome :is(.how-icon, .privacy-icon) svg {
+  width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+/* The step number, on the corner of the icon. The list already says it to
+   screen readers, so it isn't read twice. */
+body.screen-welcome .how-icon::after {
+  content: counter(step);
+  content: counter(step) / "";
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+body.screen-welcome ol.how h3 { margin: 2px 0 var(--s1); font-size: var(--fs-md); }
+body.screen-welcome ol.how p { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+@media (min-width: 44rem) {
+  body.screen-welcome ol.how { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 64rem) {
+  body.screen-welcome ol.how { grid-template-columns: repeat(4, 1fr); gap: var(--s4); }
+  body.screen-welcome ol.how > li { grid-template-columns: 1fr; padding: var(--s5); }
+  body.screen-welcome .how-icon { grid-row: auto; margin-bottom: var(--s4); }
+}
+
+/* What you'll see: one card per kind, each with its badge and colour. */
+body.screen-welcome .kind-cards { display: grid; gap: var(--s3); }
+body.screen-welcome .kind-card { margin: 0; border-top: 4px solid var(--tone); }
+body.screen-welcome .kind-card.is-interaction { --tone: var(--interaction-solid); }
+body.screen-welcome .kind-card.is-belonging { --tone: var(--belonging-solid); }
+body.screen-welcome .kind-card.is-learning { --tone: var(--learning-solid); }
+body.screen-welcome .kind-card h3 { margin: var(--s3) 0 var(--s1); }
+body.screen-welcome .kind-card p { color: var(--ink-2); }
+body.screen-welcome .never {
+  margin: var(--s4) 0 0;
+  padding: var(--s3) var(--s4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+body.screen-welcome .never strong { color: var(--ink); }
+@media (min-width: 44rem) {
+  body.screen-welcome .kind-cards { grid-template-columns: repeat(3, 1fr); gap: var(--s4); }
+}
+
+body.screen-welcome .privacy-card { display: flex; gap: var(--s4); align-items: flex-start; margin-top: var(--s6); }
+body.screen-welcome .privacy-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--success-bg);
+  color: var(--success);
+}
+body.screen-welcome .privacy-card h2 { margin: 0 0 var(--s2); font-size: var(--fs-lg); }
+body.screen-welcome .privacy-card p { margin: 0 0 var(--s2); color: var(--ink-2); }
+body.screen-welcome .privacy-card p:last-child { margin: 0; }
+body.screen-welcome .privacy-card a { font-weight: 650; }
 /* == end == */
 
 /* == screen: signin == */
+/* Sign-in and invite: one centred card on a soft background. The privacy
+   page shares this section: a plain document, at a width that's easy to read. */
+body:is(.screen-signin, .screen-invite) {
+  background:
+    radial-gradient(60rem 30rem at 10% -10%, var(--primary-soft) 0, transparent 60%),
+    radial-gradient(50rem 30rem at 110% 110%, color-mix(in srgb, var(--accent) 14%, transparent) 0, transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body:is(.screen-signin, .screen-invite) main {
+  width: min(27rem, calc(100% - 2rem));
+  margin: var(--s6) auto var(--s4);
+  padding: var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+body:is(.screen-signin, .screen-invite) main > :first-child { margin-top: 0; }
+body:is(.screen-signin, .screen-invite) h1 { margin-bottom: var(--s2); }
+body:is(.screen-signin, .screen-invite) h1:focus { outline: none; }
+body:is(.screen-signin, .screen-invite) .lead { margin: 0 0 var(--s5); }
+body.screen-signin .segmented { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: 0 0 var(--s5); }
+body.screen-signin .segmented [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
+body.screen-signin .field-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: 6px; }
+body.screen-signin .field-top label { margin: 0; }
+body.screen-signin .field-top button.plain { min-height: 0; padding: var(--s1) 0; }
+body.screen-signin .field input { min-height: 48px; }
+body.screen-signin .field-problem { margin: 6px 0 0; color: var(--danger); font-size: var(--fs-sm); font-weight: 600; }
+body.screen-signin .pw-wrap { position: relative; }
+body.screen-signin .pw-wrap input { padding-right: 3.25rem; }
+body.screen-signin .pw-wrap .reveal {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+body.screen-signin .pw-wrap .reveal[aria-pressed="true"] { color: var(--primary-dark); background: var(--primary-soft); }
+body.screen-signin form button[type="submit"] { margin-top: var(--s2); }
+body.screen-signin .or { display: flex; align-items: center; gap: var(--s3); margin: var(--s5) 0; color: var(--muted); font-size: var(--fs-sm); }
+body.screen-signin .or::before, body.screen-signin .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+body.screen-signin button.google { align-items: center; gap: 10px; background: var(--surface); border-color: var(--line-strong); color: var(--ink); box-shadow: var(--shadow-1); }
+body.screen-signin button.google:hover { background: var(--surface-2); border-color: var(--control); color: var(--ink); }
+body.screen-signin .footnote { margin: var(--s5) 0 0; text-align: center; }
+body.screen-signin button.quiet.block { margin-top: var(--s3); }
+body.screen-invite .invite-mark { display: block; width: 56px; height: 56px; margin-bottom: var(--s4); }
+body.screen-invite .joining-as { margin: 0 0 var(--s4); padding: var(--s3) var(--s4); border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); overflow-wrap: anywhere; }
+body.screen-invite .invite-more { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin-top: var(--s3); }
+@media (max-width: 40rem) {
+  body:is(.screen-signin, .screen-invite) main { margin-top: var(--s4); padding: var(--s5); }
+}
 
+body.screen-privacy main { max-width: calc(70ch + 2 * var(--s6) + 2 * var(--s5)); }
+body.screen-privacy .doc {
+  padding: var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  line-height: 1.65;
+}
+body.screen-privacy .doc > :first-child { margin-top: 0; }
+body.screen-privacy .doc h1 { margin-bottom: var(--s1); font-size: var(--fs-3xl); }
+body.screen-privacy .doc h1 + .muted { margin-top: 0; font-size: var(--fs-sm); }
+body.screen-privacy .doc h2 { margin: var(--s6) 0 var(--s2); padding-top: var(--s5); border-top: 1px solid var(--line); font-size: var(--fs-lg); }
+body.screen-privacy .doc ul { padding-left: 1.25rem; }
+body.screen-privacy .doc li + li { margin-top: var(--s2); }
+@media (max-width: 40rem) {
+  body.screen-privacy main { padding: var(--s4) var(--s3) var(--s6); }
+  body.screen-privacy .doc { padding: var(--s5); }
+  body.screen-privacy .doc h1 { font-size: var(--fs-2xl); }
+}
 /* == end == */
 
 /* == screen: groups == */
