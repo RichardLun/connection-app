@@ -1391,7 +1391,84 @@ body.screen-welcome .privacy-card a { font-weight: 650; }
 /* == end == */
 
 /* == screen: signin == */
+/* Sign-in and invite: one centred card on a soft background. The privacy
+   page shares this section: a plain document, at a width that's easy to read. */
+body:is(.screen-signin, .screen-invite) {
+  background:
+    radial-gradient(60rem 30rem at 10% -10%, var(--primary-soft) 0, transparent 60%),
+    radial-gradient(50rem 30rem at 110% 110%, color-mix(in srgb, var(--accent) 14%, transparent) 0, transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body:is(.screen-signin, .screen-invite) main {
+  width: min(27rem, calc(100% - 2rem));
+  margin: var(--s6) auto var(--s4);
+  padding: var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+body:is(.screen-signin, .screen-invite) main > :first-child { margin-top: 0; }
+body:is(.screen-signin, .screen-invite) h1 { margin-bottom: var(--s2); }
+body:is(.screen-signin, .screen-invite) h1:focus { outline: none; }
+body:is(.screen-signin, .screen-invite) .lead { margin: 0 0 var(--s5); }
+body.screen-signin .segmented { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: 0 0 var(--s5); }
+body.screen-signin .segmented [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
+body.screen-signin .field-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: 6px; }
+body.screen-signin .field-top label { margin: 0; }
+body.screen-signin .field-top button.plain { min-height: 0; padding: var(--s1) 0; }
+body.screen-signin .field input { min-height: 48px; }
+body.screen-signin .field-problem { margin: 6px 0 0; color: var(--danger); font-size: var(--fs-sm); font-weight: 600; }
+body.screen-signin .pw-wrap { position: relative; }
+body.screen-signin .pw-wrap input { padding-right: 3.25rem; }
+body.screen-signin .pw-wrap .reveal {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+body.screen-signin .pw-wrap .reveal[aria-pressed="true"] { color: var(--primary-dark); background: var(--primary-soft); }
+body.screen-signin form button[type="submit"] { margin-top: var(--s2); }
+body.screen-signin .or { display: flex; align-items: center; gap: var(--s3); margin: var(--s5) 0; color: var(--muted); font-size: var(--fs-sm); }
+body.screen-signin .or::before, body.screen-signin .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+body.screen-signin button.google { align-items: center; gap: 10px; background: var(--surface); border-color: var(--line-strong); color: var(--ink); box-shadow: var(--shadow-1); }
+body.screen-signin button.google:hover { background: var(--surface-2); border-color: var(--control); color: var(--ink); }
+body.screen-signin .footnote { margin: var(--s5) 0 0; text-align: center; }
+body.screen-signin button.quiet.block { margin-top: var(--s3); }
+body.screen-invite .invite-mark { display: block; width: 56px; height: 56px; margin-bottom: var(--s4); }
+body.screen-invite .joining-as { margin: 0 0 var(--s4); padding: var(--s3) var(--s4); border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); overflow-wrap: anywhere; }
+body.screen-invite .invite-more { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin-top: var(--s3); }
+@media (max-width: 40rem) {
+  body:is(.screen-signin, .screen-invite) main { margin-top: var(--s4); padding: var(--s5); }
+}
 
+body.screen-privacy main { max-width: calc(70ch + 2 * var(--s6) + 2 * var(--s5)); }
+body.screen-privacy .doc {
+  padding: var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  line-height: 1.65;
+}
+body.screen-privacy .doc > :first-child { margin-top: 0; }
+body.screen-privacy .doc h1 { margin-bottom: var(--s1); font-size: var(--fs-3xl); }
+body.screen-privacy .doc h1 + .muted { margin-top: 0; font-size: var(--fs-sm); }
+body.screen-privacy .doc h2 { margin: var(--s6) 0 var(--s2); padding-top: var(--s5); border-top: 1px solid var(--line); font-size: var(--fs-lg); }
+body.screen-privacy .doc ul { padding-left: 1.25rem; }
+body.screen-privacy .doc li + li { margin-top: var(--s2); }
+@media (max-width: 40rem) {
+  body.screen-privacy main { padding: var(--s4) var(--s3) var(--s6); }
+  body.screen-privacy .doc { padding: var(--s5); }
+  body.screen-privacy .doc h1 { font-size: var(--fs-2xl); }
+}
 /* == end == */
 
 /* == screen: groups == */
