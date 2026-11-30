@@ -9,7 +9,7 @@ import { sessionReport } from "../core/report.js";
 import { reportCsv, sessionGexf } from "../core/exports.js";
 import { RELATIONS } from "../core/network.js";
 import { asks } from "../core/questions.js";
-import { CHECK_IN_TIMINGS, CHECK_IN_MODES, optionLabel } from "../core/settings.js";
+import { CHECK_IN_TIMINGS, CHECK_IN_MODES, optionLabel, showsIndividuals } from "../core/settings.js";
 import {
   el, getParam, urlFor, showError, formatNumber, labelFor, kindTag, answeredWhen, downloadFile, fileName, ACTIVITY_TYPES,
 } from "./app.js";
@@ -233,7 +233,7 @@ function downloads(group, session) {
   const network = sessionReport(group, session.number).network;
   return el("section", { className: "card no-print" },
     el("h2", {}, "Export"),
-    el("p", { className: "muted" }, "Group-level numbers only: no names, no ids and no individual answers."),
+    el("p", { className: "muted" }, "The CSV has group-level numbers only: no names, ids or individual answers."),
     el("div", { className: "actions" },
       el("button", {
         type: "button",
@@ -253,6 +253,10 @@ function downloads(group, session) {
             onclick: () => downloadFile(`${base}-${relation.value}.gexf`, sessionGexf(group, session.number, relation.value), "application/xml"),
           }, "Download GEXF"),
         ),
+        el("p", { className: "muted" }, showsIndividuals(group)
+          ? "The Gephi file has every connection, with kids numbered, not named. Because this group has leader support, " +
+            "it also has each kid's status (connected, no reported connections or unknown)."
+          : "The Gephi file has every connection, with kids numbered, not named."),
       )
       : null,
   );

@@ -76,9 +76,9 @@ now makes it an explicit setting:
   support before anyone has checked in, so a promise made to kids is never
   broken afterwards.
 - Groups made before November 2026 kept leader support, which is how they
-  already worked. All of them are test groups. The database default is
-  still leader support, because the live site's older group screen doesn't
-  ask; the new screens always save a choice, group-only unless picked.
+  already worked. All of them are test groups. A new group is group-only
+  unless the leader picks leader support, and the database does the same
+  for a group added any other way.
 - Tell kids (and parents, if needed) which one the group uses before they
   check in.
 
@@ -111,7 +111,10 @@ the results screen). It reports only what was actually collected:
   No names, ids, individual answers or learning-answer text. Text that a
   spreadsheet could run as a formula gets a `'` in front.
 - **Download GEXF**: the network for Gephi, one kind of connection per file
-  (see `docs/reference-comparison.md`).
+  (see `docs/reference-comparison.md`). It has every connection, with kids
+  numbered, not named. For leader-support groups it also has each kid's
+  status (connected, no reported connections or unknown); group-only groups
+  leave it out.
 - **Print or save as PDF**: a clean page without buttons.
 
 ## 6. Comparing sessions

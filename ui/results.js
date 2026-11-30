@@ -139,7 +139,9 @@ function checkOn(group, number) {
   const people = peopleToCheckOn(group, number);
   return el("section", { className: "card" },
     el("h2", {}, "Who to check on"),
-    el("p", { className: "muted" }, "Only on your screen, because this group has leader support. Never in exports or the report."),
+    el("p", { className: "muted" },
+      "Only on your screen, because this group has leader support. The report and the CSV leave it out. " +
+      "The Gephi file keeps each kid's status (connected, no reported connections or unknown), with kids numbered, not named."),
     people.length === 0
       ? el("p", {}, "Everyone connected with someone this session.")
       : el("ul", { className: "list" },
