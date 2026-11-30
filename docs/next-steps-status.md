@@ -25,6 +25,12 @@ behind each screen. The step 6 and 7 write-ups were also redone:
   session's secret link (`docs/trials.md`, section 8, and
   `supabase/README.md`). "Group-only" is still a promise about what the
   screens show to the group's own leaders.
+- **New look** (PR #28, 30 November 2026): every screen was restyled and
+  made easier to use (for example, "who's here" saves itself, and an invite
+  needs an "Accept invite" click). The questions, the calculations and the
+  database didn't change. To undo it, revert that one commit (`ae32b11`) or
+  use Vercel's Instant Rollback. The tag `pre-redesign` marks the version
+  before it.
 - **Two of Subin's items don't need GFM** and have drafts ready for her:
   the question labels (step 1) and the notes on the public data (step 7).
   The survey draft's exact wording (step 4) also doesn't need GFM: whoever
