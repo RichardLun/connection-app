@@ -1,6 +1,7 @@
 // Small helpers that every screen uses. The table in "The helpers in
 // ui/app.js" in docs/frontend-steps.md shows how to use each one.
 import { KINDS } from "../core/questions.js";
+import { trialLinkParams } from "../core/links.js";
 
 // Reads a value from the page's address. On group.html?group=abc,
 // getParam("group") gives "abc".
@@ -11,7 +12,8 @@ export function getParam(name) {
 // Builds an address for another screen, like
 // urlFor("results.html", { group: "abc", session: 2 }).
 export function urlFor(page, params = {}) {
-  return `${page}?${new URLSearchParams(params)}`;
+  const query = new URLSearchParams(trialLinkParams(page, params, location)).toString();
+  return query ? `${page}?${query}` : page;
 }
 
 // The full address of another screen, starting with https://. Use it for

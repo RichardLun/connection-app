@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { safeNext, isToken, checkInParams, HOME } from "../core/links.js";
+import { safeNext, isToken, checkInParams, HOME, SAVE_TRIAL, TRIAL_HOME, isTrialRoute, trialLinkParams } from "../core/links.js";
 
 const TOKEN = "3f2b8c1e-9d4a-4c5b-8e7f-1a2b3c4d5e6f";
 
@@ -36,4 +36,15 @@ test("only a UUID counts as a token, so old check-in links are recognised", () =
   for (const value of [null, "", "1", `${TOKEN}x`, `x${TOKEN}`, "68708fce-4f5a-4d74-9f57"]) {
     assert.equal(isToken(value), false, String(value));
   }
+});
+
+test("trial links stay in the local workspace, but never carry trial mode into auth or real check-ins", () => {
+  const local = new URL(TRIAL_HOME, "https://connected.invalid");
+  assert.equal(isTrialRoute(local), true);
+  assert.deepEqual(trialLinkParams("report.html", { group: "sample", session: 2 }, local), { group: "sample", session: 2, trial: "1" });
+  for (const path of [SAVE_TRIAL, "/ui/invite.html?trial=1", "/ui/checkin.html?trial=1", "/ui/signin.html?trial=1"]) {
+    assert.equal(isTrialRoute(new URL(path, local)), false);
+  }
+  assert.deepEqual(trialLinkParams("signin.html", { next: SAVE_TRIAL }, local), { next: SAVE_TRIAL });
+  assert.equal(safeNext(SAVE_TRIAL), SAVE_TRIAL);
 });

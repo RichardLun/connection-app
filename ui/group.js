@@ -1,11 +1,8 @@
 // The group screen: a group's kids and sessions, and starting a new session.
 // Open it as group.html?group=GROUP_ID.
-import {
-  loadGroup, addPerson, renamePerson, removePerson, startSession, setReportPrivacy,
-  listLeaders, createInvite, removeLeader,
-} from "../core/data.js";
 import { hasData } from "../core/people.js";
 import { checkIns, attendedCount } from "../core/responses.js";
+import { SAMPLE_GROUP_ID } from "../core/trial-example.js";
 import {
   el, getParam, urlFor, fullUrl, showError, copyLink, today, labelFor, kindTag, PROGRAM_TYPES, ACTIVITY_TYPES,
 } from "./app.js";
@@ -14,20 +11,21 @@ import {
   GROUP_TYPES, CHECK_IN_MODES, REPORT_PRIVACY, CHECK_IN_TIMINGS, optionLabel, nextCheckInTiming,
   isSingleActivity, usesNames, asksInteractions, canSwitchPrivacy, sessionWord,
 } from "../core/settings.js";
-import { requireLeader } from "./auth.js";
+import { openWorkspace, trialMode, trialReadOnly, saveTrialLink } from "./workspace.js";
 
 const groupId = getParam("group");
 const main = document.querySelector("main");
-const backLink = () => el("a", { className: "crumb", href: "groups.html" }, "All groups");
+const backLink = () => el("a", { className: "crumb", href: urlFor("groups.html") }, trialMode ? "Trial home" : "All groups");
 
 let group; // everything about the group, from loadGroup
 let leader; // the signed-in leader, from requireLeader
 let leaders = []; // who leads this group, owner first, from listLeaders
+let data;
 
-requireLeader().then((signedIn) => {
-  leader = signedIn;
-  start();
-});
+openWorkspace().then((workspace) => {
+  ({ leader, data } = workspace);
+  return start();
+}).catch(showError);
 
 async function start() {
   if (!groupId) {
@@ -40,11 +38,11 @@ async function start() {
 
   main.replaceChildren(el("p", { className: "muted loading" }, "Loading..."));
   try {
-    [group, leaders] = await Promise.all([loadGroup(groupId), listLeaders(groupId)]);
+    [group, leaders] = await Promise.all([data.loadGroup(groupId), trialMode ? [] : data.listLeaders(groupId)]);
   } catch (error) {
-    main.replaceChildren(
+    fill(main,
       el("h1", {}, "Couldn't load this group"),
-      el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
+      trialMode ? null : el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
       backLink(),
     );
     showError(error);
@@ -57,6 +55,8 @@ async function start() {
 
   const support = group.reportPrivacy === "leader_support";
   const canCompare = group.sessions.length >= 2 && !isSingleActivity(group);
+  const readOnly = trialReadOnly(group);
+  const canSave = trialMode && group.id !== SAMPLE_GROUP_ID;
 
   // Sessions come first. On a computer, kids, leaders and the group's
   // settings sit in a column on the right; on a phone they come after.
@@ -70,19 +70,22 @@ async function start() {
           el("span", { className: "chip outline" }, optionLabel(CHECK_IN_MODES, group.checkInMode ?? "names_and_interactions")),
           el("span", { className: support ? "chip info" : "chip" }, support ? "Leader support" : "Group-only")),
       ),
-      canCompare
-        ? el("div", { className: "actions" },
-          el("a", { className: "button secondary", href: urlFor("compare.html", { group: group.id }) }, "Compare sessions"))
-        : null,
+      canCompare || canSave ? el("div", { className: "actions" },
+        canCompare ? el("a", { className: "button secondary", href: urlFor("compare.html", { group: group.id }) }, "Compare sessions") : null,
+        canSave ? el("a", { className: "button secondary", href: saveTrialLink() }, "Save trial work") : null) : null,
     ),
+    trialMode && group.id === SAMPLE_GROUP_ID
+      ? el("p", { className: "alert info" }, "This read-only sample uses fictional names and check-ins. Open a session to see its results or group report.")
+      : group.savingTo ? el("p", { className: "alert info" }, "Saving this draft has started. Finish saving it to your account to make more changes.")
+        : null,
     el("div", { className: "layout" },
       el("div", { className: "stack" },
         sessionsSection(),
-        isSingleActivity(group) && group.sessions.length > 0 ? null : startSessionForm(),
+        readOnly || (isSingleActivity(group) && group.sessions.length > 0) ? null : startSessionForm(),
       ),
       el("div", { className: "stack" },
-        usesNames(group) ? kidsSection() : null,
-        leadersCard(),
+        usesNames(group) && !readOnly ? kidsSection() : null,
+        trialMode ? null : leadersCard(),
         settingsCard(),
       ),
     ),
@@ -97,13 +100,14 @@ function settingsCard() {
   async function switchPrivacy() {
     if (other === "group_only" && !confirm("Switch to group-only reports? You can't switch back once kids have checked in.")) return;
     try {
-      await setReportPrivacy(group.id, other);
+      await data.setReportPrivacy(group.id, other);
       group.reportPrivacy = other;
       start();
     } catch (error) {
       showError(error);
     }
   }
+  const canSwitch = !trialReadOnly(group) && canSwitchPrivacy(group, other);
   return el("section", { className: "card settings" },
     el("h2", {}, "How this group uses Connected"),
     el("dl", { className: "kv" },
@@ -115,12 +119,12 @@ function settingsCard() {
       el("dd", {}, el("strong", {}, optionLabel(REPORT_PRIVACY, privacy)),
         el("span", { className: "muted field-hint" }, REPORT_PRIVACY.find((p) => p.value === privacy)?.hint ?? "")),
     ),
-    canSwitchPrivacy(group, other)
+    canSwitch
       ? el("div", { className: "actions" },
         el("button", { type: "button", className: "secondary", onclick: switchPrivacy },
           other === "group_only" ? "Switch to group-only reports" : "Add leader support"))
       : null,
-    canSwitchPrivacy(group, other)
+    canSwitch
       ? el("p", { className: "muted field-hint" }, other === "group_only"
         ? "Results stop naming or flagging kids. You can't switch back once kids have checked in."
         : "Only until the first kid checks in.")
@@ -137,7 +141,7 @@ function leadersCard() {
   async function remove(person) {
     if (!confirm(`Remove ${person.email}? They won't see this group any more. The group's check-in links change too, so kids need the new QR code from the session screen.`)) return;
     try {
-      await removeLeader(group.id, person.userId);
+      await data.removeLeader(group.id, person.userId);
       start();
     } catch (error) {
       showError(error);
@@ -147,7 +151,7 @@ function leadersCard() {
   async function makeInvite(button) {
     button.disabled = true;
     try {
-      const link = fullUrl("invite.html", { token: await createInvite(group.id) });
+      const link = fullUrl("invite.html", { token: await data.createInvite(group.id) });
       const box = el("input", { type: "text", id: "invite-link", readOnly: true, value: link });
       const note = el("span", { className: "muted" });
       invite.replaceChildren(
@@ -226,7 +230,7 @@ function startSessionForm() {
     try {
       // The database only accepts the listed activity types, so blanks are
       // saved as null rather than "".
-      const session = await startSession(group.id, {
+      const session = await data.startSession(group.id, {
         date: date.value || null,
         activityType: activity.value || null,
         activityNote: note.value.trim() || null,
@@ -434,7 +438,7 @@ function kidsSection() {
 
       save.disabled = true;
       try {
-        const saved = await renamePerson(person.id, trimmed);
+        const saved = await data.renamePerson(person.id, trimmed);
         person.name = saved.name;
         showKids();
       } catch (error) {
@@ -454,7 +458,7 @@ function kidsSection() {
     if (!confirm(`Remove ${person.name}? This can't be undone.`)) return;
     button.disabled = true;
     try {
-      await removePerson(person.id);
+      await data.removePerson(person.id);
       group.people = group.people.filter((other) => other.id !== person.id);
       showKids();
     } catch (error) {
@@ -472,7 +476,7 @@ function kidsSection() {
     // Stops pressing Enter twice from adding the same kid twice.
     button.disabled = true;
     try {
-      const person = await addPerson(group.id, trimmed);
+      const person = await data.addPerson(group.id, trimmed);
       group.people.push({ id: person.id, name: person.name });
       showKids();
       name.value = "";

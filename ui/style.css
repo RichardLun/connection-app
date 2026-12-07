@@ -290,6 +290,17 @@ header.top .leader button.plain:hover {
   color: var(--primary-dark);
 }
 
+.trial-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s1) var(--s3);
+  padding: var(--s2) var(--s5);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: var(--fs-sm);
+}
+
 /* The small links at the bottom of the public screens, like Privacy. */
 footer.site {
   text-align: center;

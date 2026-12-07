@@ -4,7 +4,6 @@
 // same whatever the group's privacy setting. Staff record what they'll try
 // next here, and can print it or download it as a CSV.
 // Open it as report.html?group=GROUP_ID&session=SESSION_NUMBER.
-import { loadGroup, updateSession } from "../core/data.js";
 import { sessionReport } from "../core/report.js";
 import { percent } from "../core/numbers.js";
 import { extraCheckInsWarning } from "../core/responses.js";
@@ -16,31 +15,35 @@ import {
   el, getParam, urlFor, showError, formatNumber, labelFor, kindTag, answeredWhen, downloadFile, fileName, ACTIVITY_TYPES,
 } from "./app.js";
 import { drawPicture, pictureKey } from "./picture.js";
-import { requireLeader } from "./auth.js";
+import { openWorkspace, trialReadOnly } from "./workspace.js";
 
 const groupId = getParam("group");
 const sessionNumber = Number(getParam("session"));
 const main = document.querySelector("main");
 
-requireLeader().then(start);
+let data;
+openWorkspace().then((workspace) => {
+  data = workspace.data;
+  return start();
+}).catch(showError);
 
 async function start() {
   if (!groupId || !Number.isInteger(sessionNumber) || sessionNumber < 1) {
     main.replaceChildren(
       el("p", { className: "error" }, "This link is missing the group or the session number. Open the report from a session's screen."),
-      el("a", { href: "groups.html" }, "← All groups"),
+      el("a", { href: urlFor("groups.html") }, "← All groups"),
     );
     return;
   }
 
   let group;
   try {
-    group = await loadGroup(groupId);
+    group = await data.loadGroup(groupId);
   } catch (error) {
     main.replaceChildren(
       el("h1", {}, "Couldn't load this report"),
       el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
-      el("a", { href: "groups.html" }, "← All groups"),
+      el("a", { href: urlFor("groups.html") }, "← All groups"),
     );
     showError(error);
     return;
@@ -229,6 +232,14 @@ function bars(kind, answered, counts, leftOut) {
 
 // What staff decided, saved with the session so it's there next time.
 function notesForm(group, session) {
+  if (trialReadOnly(group)) {
+    return el("section", { className: "card" },
+      el("h2", {}, "Staff notes"),
+      session.tryNext ? el("p", {}, el("strong", {}, "What will we try next? "), session.tryNext) : null,
+      session.howItWent ? el("p", {}, el("strong", {}, "How did it go? "), session.howItWent) : null,
+      !session.tryNext && !session.howItWent ? el("p", { className: "muted" }, "No notes yet.") : null,
+    );
+  }
   const tryNext = el("textarea", { id: "try-next", rows: 3, maxLength: 4000, value: session.tryNext ?? "" });
   const howItWent = el("textarea", { id: "how-it-went", rows: 3, maxLength: 4000, value: session.howItWent ?? "" });
   const status = el("span", { className: "muted" },
@@ -241,7 +252,7 @@ function notesForm(group, session) {
     status.textContent = "Saving...";
     try {
       const changes = { tryNext: tryNext.value.trim() || null, howItWent: howItWent.value.trim() || null };
-      await updateSession(session.id, changes);
+      await data.updateSession(session.id, changes);
       Object.assign(session, changes, { notesUpdatedAt: new Date().toISOString() });
       status.textContent = "Saved";
     } catch (error) {

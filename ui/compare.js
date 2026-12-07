@@ -1,14 +1,12 @@
 // The compare screen: what changed between two sessions.
 // Open it as compare.html?group=GROUP_ID, or add &a=1&b=2 to pick the sessions.
-import { loadGroup } from "../core/data.js";
 import { compareSessions, newLinkPairs } from "../core/compare.js";
 import { QUESTIONS } from "../core/questions.js";
 import { CHECK_IN_TIMINGS, optionLabel, isSingleActivity, showsIndividuals } from "../core/settings.js";
 import { el, svgEl, getParam, urlFor, showError, formatNumber, kindTag, answeredWhen } from "./app.js";
 import { drawPicture, pictureKey } from "./picture.js";
 import { comparisonOverviewData } from "../core/overview.js";
-import { overviewCard } from "./overview.js";
-import { requireLeader } from "./auth.js";
+import { openWorkspace, trialMode } from "./workspace.js";
 
 const groupId = getParam("group");
 const main = document.querySelector("main");
@@ -27,12 +25,16 @@ const VIEWS = [
     note: "Every kid who answered each time. Different kids may have answered, so no change is worked out." },
 ];
 
-requireLeader().then(start);
+let overviewCard;
+openWorkspace().then(async ({ data }) => {
+  if (!trialMode) ({ overviewCard } = await import("./overview.js"));
+  await start(data);
+}).catch(showError);
 
-async function start() {
+async function start(data) {
   if (!groupId) {
     main.replaceChildren(
-      crumb("groups.html", "All groups"),
+      crumb(urlFor("groups.html"), "All groups"),
       el("p", { className: "error" }, "This link is missing the group. Open Compare sessions from a group's screen."),
     );
     return;
@@ -40,10 +42,10 @@ async function start() {
 
   let group;
   try {
-    group = await loadGroup(groupId);
+    group = await data.loadGroup(groupId);
   } catch (error) {
     main.replaceChildren(
-      crumb("groups.html", "All groups"),
+      crumb(urlFor("groups.html"), "All groups"),
       el("h1", {}, "Couldn't load this group"),
       el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
     );
@@ -139,7 +141,7 @@ function showComparison(group, a, b) {
     notes.length > 0 ? beforeYouCompare(notes) : null,
     result.warning ? el("p", { className: "warning" }, result.warning) : null,
     respondents(result, a, b),
-    result.hasNetwork ? overviewCard(comparisonOverviewData(group, a, b)) : null,
+    result.hasNetwork && !trialMode ? overviewCard(comparisonOverviewData(group, a, b)) : null,
     result.hasNetwork
       ? network(group, result, a, b)
       : el("p", { className: "card quiet" }, "These sessions didn't ask who kids worked with or talked to, so there's no network to compare."),

@@ -6,7 +6,7 @@ import {
   currentLeader, signIn, signUp, sendPasswordReset, setNewPassword,
   onPasswordRecovery, googleEnabled, signInWithGoogle,
 } from "../core/data.js";
-import { safeNext } from "../core/links.js";
+import { safeNext, SAVE_TRIAL, TRIAL_HOME } from "../core/links.js";
 import { el, svgEl, getParam, fullUrl, showError } from "./app.js";
 
 // The same as the minimum password length set in Supabase Auth.
@@ -14,6 +14,7 @@ const MIN_PASSWORD = 8;
 
 const main = document.querySelector("main");
 const next = safeNext(getParam("next"));
+const savingTrial = next === SAVE_TRIAL;
 // A reset link says so after the #, which Supabase reads and clears.
 const resetting = getParam("reset") === "1" || new URLSearchParams(location.hash.slice(1)).get("type") === "recovery";
 // Someone who opened an invite link signs in here first, then goes back to it.
@@ -28,7 +29,11 @@ async function start() {
   google = googleOn;
   if (leader && resetting) showNewPassword();
   else if (leader) location.replace(next);
-  else showSignIn("", { problem: linkProblem() });
+  else {
+    const problem = linkProblem();
+    if (savingTrial && getParam("mode") === "signup" && !problem) showSignUp();
+    else showSignIn("", { problem });
+  }
 }
 
 // A Google or reset link that didn't work comes back with what went wrong.
@@ -49,6 +54,7 @@ function showSignIn(typed = "", { problem = null, fromTab = false } = {}) {
     heading("Welcome back"),
     el("p", { className: "lead muted" }, "Sign in to see your groups. Kids don't need an account: they check in with the QR code."),
     invitedNote(),
+    trialNote(),
     problem ? el("p", { className: "error", role: "alert" }, problem) : null,
     tabs("signin", email),
     panel("signin",
@@ -71,6 +77,7 @@ function showSignUp(typed = "", { fromTab = false } = {}) {
     heading("Create a leader account"),
     el("p", { className: "lead muted" }, "Use your own email. You'll see the groups you make, and any you're invited to. Kids don't need an account."),
     invitedNote(),
+    trialNote(),
     tabs("signup", email),
     panel("signup",
       authForm("Create account", [
@@ -245,8 +252,16 @@ function invitedNote() {
 }
 
 function footnote() {
-  if (invited) return null;
-  return el("p", { className: "footnote small muted" }, "Invited by another leader? Sign in or create an account, then open the invite link again.");
+  if (invited || savingTrial) return null;
+  return el("p", { className: "footnote small muted" },
+    "Invited by another leader? Sign in or create an account, then open the invite link again.", el("br"),
+    "Just looking? ", el("a", { href: TRIAL_HOME }, "Try without an account"));
+}
+
+function trialNote() {
+  if (!savingTrial) return null;
+  return el("p", { className: "alert info" }, "After signing in, you can review your trial drafts and choose whether to save them. ",
+    el("a", { href: TRIAL_HOME }, "Back to the trial"));
 }
 
 function backButton(typed) {

@@ -9,17 +9,21 @@ import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../lib/supabas
 // Left out, it's a regular group with names and interactions, and group-only
 // reports. Group-only is set here because the database default is leader
 // support, which the live site's older group screen relies on.
-export async function createGroup(name, { ageRange, programType, groupType, checkInMode, reportPrivacy = "group_only" } = {}) {
+function groupRow(name, { ageRange, programType, groupType, checkInMode, reportPrivacy = "group_only" } = {}) {
+  return {
+    name,
+    age_range: ageRange,
+    program_type: programType,
+    group_type: groupType,
+    check_in_mode: checkInMode,
+    report_privacy: reportPrivacy,
+  };
+}
+
+export async function createGroup(name, settings) {
   const { data, error } = await supabase
     .from("groups")
-    .insert({
-      name,
-      age_range: ageRange,
-      program_type: programType,
-      group_type: groupType,
-      check_in_mode: checkInMode,
-      report_privacy: reportPrivacy,
-    })
+    .insert(groupRow(name, settings))
     .select()
     .single();
   if (error) throw error;
@@ -98,9 +102,23 @@ export async function listPeople(groupId) {
 
 // questions is the list of question ids from core/questions.js. Left out,
 // the session asks the original Connected questions.
-export async function startSession(groupId, {
+function sessionRow(groupId, number, {
   date, activityType, activityNote, activityGoal, learningQuestion, questions, checkInTiming,
 } = {}) {
+  return {
+    group_id: groupId,
+    number,
+    date,
+    activity_type: activityType,
+    activity_note: activityNote,
+    activity_goal: activityGoal,
+    learning_question: learningQuestion,
+    questions,
+    check_in_timing: checkInTiming,
+  };
+}
+
+export async function startSession(groupId, plan) {
   const { data: last, error: findError } = await supabase
     .from("sessions")
     .select("number")
@@ -115,21 +133,40 @@ export async function startSession(groupId, {
   // instead of making a duplicate.
   const { data, error } = await supabase
     .from("sessions")
-    .insert({
-      group_id: groupId,
-      number: (last?.number ?? 0) + 1,
-      date,
-      activity_type: activityType,
-      activity_note: activityNote,
-      activity_goal: activityGoal,
-      learning_question: learningQuestion,
-      questions,
-      check_in_timing: checkInTiming,
-    })
+    .insert(sessionRow(groupId, (last?.number ?? 0) + 1, plan))
     .select()
     .single();
   if (error) throw error;
   return data;
+}
+
+// Only write draft setup, not example answers or tokens. Reuse the draft's
+// IDs so a dropped connection can be retried without making copies.
+export async function saveTrialGroup(group, leaderId) {
+  async function insertMissing(table, rows, onConflict = "id") {
+    if (rows.length === 0) return;
+    const { error } = await supabase.from(table).upsert(rows, { onConflict, ignoreDuplicates: true });
+    if (error) throw error;
+  }
+
+  await insertMissing("groups", [{ ...groupRow(group.name, group), id: group.id, created_by: leaderId }]);
+  const { data: owned, error } = await supabase.from("groups").select("id")
+    .eq("id", group.id).eq("created_by", leaderId).maybeSingle();
+  if (error) throw error;
+  if (!owned) throw new Error("Couldn't save this draft to your account. Check that you're still signed in.");
+
+  await insertMissing("people", group.people.map(({ id, name }) => ({ id, group_id: group.id, name })));
+  await insertMissing("sessions", group.sessions.map((session) => ({
+    ...sessionRow(group.id, session.number, session),
+    id: session.id,
+    attended_count: session.attendedCount ?? null,
+    try_next: session.tryNext ?? null,
+    how_it_went: session.howItWent ?? null,
+    notes_updated_at: session.notesUpdatedAt ?? null,
+  })));
+  await insertMissing("attendance", group.sessions.flatMap((session) =>
+    session.present.map((personId) => ({ session_id: session.id, person_id: personId }))
+  ), "session_id,person_id");
 }
 
 export async function setPresent(sessionId, personIds) {

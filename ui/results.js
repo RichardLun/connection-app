@@ -1,6 +1,5 @@
 // The results screen: one session's numbers, who to check on, and the picture.
 // Open it as results.html?group=GROUP_ID&session=SESSION_NUMBER.
-import { loadGroup } from "../core/data.js";
 import { sessionNumbers } from "../core/numbers.js";
 import { peopleToCheckOn, REASON_TEXT } from "../core/insights.js";
 import { sessionReport } from "../core/report.js";
@@ -10,32 +9,35 @@ import { CHECK_IN_TIMINGS, optionLabel, showsIndividuals, asksInteractions } fro
 import { el, getParam, urlFor, showError, formatNumber, labelFor, kindTag, answeredWhen, ACTIVITY_TYPES } from "./app.js";
 import { drawPicture, pictureKey } from "./picture.js";
 import { sessionOverviewData } from "../core/overview.js";
-import { overviewCard } from "./overview.js";
-import { requireLeader } from "./auth.js";
+import { openWorkspace, trialMode } from "./workspace.js";
 
 const groupId = getParam("group");
 const sessionNumber = Number(getParam("session"));
 const main = document.querySelector("main");
 
-requireLeader().then(start);
+let overviewCard;
+openWorkspace().then(async ({ data }) => {
+  if (!trialMode) ({ overviewCard } = await import("./overview.js"));
+  await start(data);
+}).catch(showError);
 
-async function start() {
+async function start(data) {
   if (!groupId || !Number.isInteger(sessionNumber) || sessionNumber < 1) {
     main.replaceChildren(
       el("p", { className: "error" }, "This link is missing the group or the session number. Open results from a session's screen."),
-      el("a", { href: "groups.html" }, "← All groups"),
+      el("a", { href: urlFor("groups.html") }, "← All groups"),
     );
     return;
   }
 
   let group;
   try {
-    group = await loadGroup(groupId);
+    group = await data.loadGroup(groupId);
   } catch (error) {
     main.replaceChildren(
       el("h1", {}, "Couldn't load these results"),
       el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
-      el("a", { href: "groups.html" }, "← All groups"),
+      el("a", { href: urlFor("groups.html") }, "← All groups"),
     );
     showError(error);
     return;
@@ -93,7 +95,7 @@ function draw(group, session) {
       el("a", { href: "#interaction" }, "Who connected"),
       el("a", { href: "#belonging" }, "How kids felt"),
       named ? el("a", { href: "#check-on" }, "Who to check on") : null),
-    overviewCard(sessionOverviewData(group, session.number)),
+    trialMode ? null : overviewCard(sessionOverviewData(group, session.number)),
     interaction(group, session, report),
     belonging(report),
     named ? checkOn(group, session.number) : null,

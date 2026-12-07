@@ -1,15 +1,15 @@
 // The session screen: who's here, check-ins as they come in, the check-in QR
 // code, and links to the results.
 // Open it as session.html?group=GROUP_ID&session=SESSION_NUMBER.
-import { loadGroup, setPresent, updateSession } from "../core/data.js";
 import { sessionNumbers } from "../core/numbers.js";
 import { sessionQuestions, hasNetwork } from "../core/questions.js";
 import { CHECK_IN_TIMINGS, optionLabel, usesNames, asksInteractions, sessionWord } from "../core/settings.js";
 import { checkIns as countedCheckIns, extraCheckIns, extraCheckInsWarning } from "../core/responses.js";
 import { el, svgEl, getParam, urlFor, fullUrl, showError, copyLink, labelFor, kindTag, today, ACTIVITY_TYPES } from "./app.js";
 import { checkInParams } from "../core/links.js";
+import { SAMPLE_GROUP_ID } from "../core/trial-example.js";
 import { qrCode } from "./qr.js";
-import { requireLeader } from "./auth.js";
+import { openWorkspace, trialMode, trialReadOnly, saveTrialLink } from "./workspace.js";
 
 const groupId = getParam("group");
 const sessionNumber = Number(getParam("session"));
@@ -42,6 +42,7 @@ let loading = Promise.resolve(); // the latest load: loads happen one at a time
 let loadedAt = 0; // when the group was last loaded
 let refreshFailed = false;
 let refreshTimer;
+let data;
 
 // Who's here saves by itself. here holds the ticks as they are on screen, so
 // nothing the leader ticked is lost, even when a save fails.
@@ -52,13 +53,16 @@ let saving = false; // a save is on its way
 let saveAgain = false; // the ticks changed while saving
 let unsaved = false; // ticks on screen that aren't saved yet
 
-requireLeader().then(start);
+openWorkspace().then((workspace) => {
+  data = workspace.data;
+  return start();
+}).catch(showError);
 
 async function start() {
   if (!groupId || !Number.isInteger(sessionNumber) || sessionNumber < 1) {
     main.replaceChildren(
       el("p", { className: "error" }, "This link is missing the group or the session number. Open a session from its group's screen."),
-      el("a", { href: "groups.html" }, "← All groups"),
+      el("a", { href: urlFor("groups.html") }, "← All groups"),
     );
     return;
   }
@@ -70,7 +74,7 @@ async function start() {
     main.replaceChildren(
       el("h1", {}, "Couldn't load this session"),
       el("p", {}, "The link might be wrong, the group might not be shared with you, or the internet might be down."),
-      el("a", { href: "groups.html" }, "← All groups"),
+      el("a", { href: urlFor("groups.html") }, "← All groups"),
     );
     showError(error);
     return;
@@ -87,19 +91,21 @@ async function start() {
   here = new Set(session.present);
   draw();
 
-  refreshLater();
-  setInterval(showUpdated, 1000);
-  // Back on this tab after a while: update straight away.
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && Date.now() - loadedAt >= REFRESH_EVERY) refresh();
-  });
+  if (!trialMode) {
+    refreshLater();
+    setInterval(showUpdated, 1000);
+    // Back on this tab after a while: update straight away.
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && Date.now() - loadedAt >= REFRESH_EVERY) refresh();
+    });
+  }
   addEventListener("beforeunload", warnIfUnsaved);
 }
 
 // One load at a time, so an older answer never replaces a newer one.
 function load() {
   loading = loading.catch(() => {}).then(async () => {
-    group = await loadGroup(groupId);
+    group = await data.loadGroup(groupId);
     session = group.sessions.find((s) => s.number === sessionNumber);
     loadedAt = Date.now();
   });
@@ -119,13 +125,13 @@ function draw() {
         el("div", { className: "card-head" },
           el("h2", { id: "checkins-title" }, "Check-ins"),
           el("span", { className: "spacer" }),
-          updated,
-          el("button", { type: "button", className: "quiet sm", onclick: () => refresh(true) }, icon("refresh"), "Refresh"),
+          trialMode ? null : updated,
+          trialMode ? null : el("button", { type: "button", className: "quiet sm", onclick: () => refresh(true) }, icon("refresh"), "Refresh"),
         ),
         checkIns,
       ),
-      qrCard(),
-      usesNames(group) ? whosHere() : headcount(),
+      trialMode ? trialCheckInCard() : qrCard(),
+      trialReadOnly(group) ? null : usesNames(group) ? whosHere() : headcount(),
       plan,
     ),
     // Phones keep the next step in reach at the bottom of the screen.
@@ -140,7 +146,9 @@ function pageHead() {
       details ? el("p", { className: "eyebrow" }, details) : null,
       el("div", { className: "title-row" },
         el("h1", {}, title()),
-        el("span", { className: "chip ok" }, el("span", { className: "live-dot" }), "Check-in open"),
+        trialMode
+          ? el("span", { className: "chip outline" }, group.id === SAMPLE_GROUP_ID ? "Sample session" : "Trial draft")
+          : el("span", { className: "chip ok" }, el("span", { className: "live-dot" }), "Check-in open"),
       ),
       session.activityNote ? el("p", { className: "note" }, session.activityNote) : null,
     ),
@@ -293,6 +301,7 @@ async function refresh(byHand = false) {
 }
 
 function refreshLater() {
+  if (trialMode) return;
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => {
     if (!document.hidden) refresh();
@@ -304,6 +313,7 @@ function refreshLater() {
 // answers it was asked the same thing. The database refuses a change too.
 function showPlan(open = false, notice = "", saved = false) {
   const started = hasCheckIns(session);
+  const readOnly = trialReadOnly(group);
   const questions = sessionQuestions(session);
   const timing = optionLabel(CHECK_IN_TIMINGS, session.checkInTiming);
   const goal = el("textarea", { id: "goal", rows: 2, maxLength: 500, value: session.activityGoal ?? "" });
@@ -327,7 +337,7 @@ function showPlan(open = false, notice = "", saved = false) {
         locked = hasCheckIns(session);
         if (!locked) changes.learningQuestion = question;
       }
-      await updateSession(session.id, changes);
+      await data.updateSession(session.id, changes);
       await load();
     } catch (error) {
       showError(error);
@@ -341,26 +351,28 @@ function showPlan(open = false, notice = "", saved = false) {
   }
 
   const count = `${questions.length} ${questions.length === 1 ? "question" : "questions"}`;
-  fill(plan, el("details", { className: "disclose", open },
+  const whatItAsks = [
+    el("p", { className: "muted" }, `When: ${timing || "not recorded"}`),
+    el("ul", { className: "list" }, questions.map((q) => el("li", {}, kindTag(q.kind), " ", q.wording ?? ""))),
+  ];
+  fill(plan, el("details", { className: "disclose", open: open || readOnly },
     el("summary", {}, "What this check-in asks", " ",
       el("span", { className: "summary-note" }, [count, timing.toLowerCase()].filter(Boolean).join(" · "))),
-    el("form", { className: "body", onsubmit: onSubmit },
-      el("p", { className: "muted" }, `When: ${timing || "not recorded"}`),
-      el("ul", { className: "list" },
-        questions.map((q) => el("li", {}, kindTag(q.kind), " ", q.wording ?? "")),
-      ),
-      el("label", { htmlFor: "goal" }, "Activity goal"),
-      el("p", { className: "muted field-hint" }, "Optional. What kids should be able to identify or do afterwards."),
-      goal,
-      el("label", { htmlFor: "learning" }, "Learning question"),
-      el("p", { className: "muted field-hint" },
-        started
-          ? "🔒 Kids have started checking in, so the learning question can't change now."
-          : "Optional. Shown to kids at check-in when filled in."),
-      learning,
-      notice ? el("p", { className: "warning" }, notice) : null,
-      el("div", { className: "actions" }, save, status),
-    ),
+    readOnly
+      ? el("div", { className: "body" }, whatItAsks,
+        session.activityGoal ? el("p", {}, el("strong", {}, "Activity goal: "), session.activityGoal) : null)
+      : el("form", { className: "body", onsubmit: onSubmit }, whatItAsks,
+        el("label", { htmlFor: "goal" }, "Activity goal"),
+        el("p", { className: "muted field-hint" }, "Optional. What kids should be able to identify or do afterwards."),
+        goal,
+        el("label", { htmlFor: "learning" }, "Learning question"),
+        el("p", { className: "muted field-hint" },
+          started
+            ? "🔒 Kids have started checking in, so the learning question can't change now."
+            : "Optional. Shown to kids at check-in when filled in."),
+        learning,
+        notice ? el("p", { className: "warning" }, notice) : null,
+        el("div", { className: "actions" }, save, status)),
   ));
 }
 
@@ -371,21 +383,21 @@ function hasCheckIns(session) {
 // Groups without names can't tick who's here, so the leader types how many
 // took part. The report needs it to say how many answered out of how many.
 function headcount() {
-  const count = el("input", { type: "number", id: "attended", min: 0, step: 1, inputMode: "numeric", value: session.attendedCount ?? "" });
+  const count = el("input", { type: "number", id: "attended", min: 0, max: 2147483647, step: 1, inputMode: "numeric", value: session.attendedCount ?? "" });
   const status = el("span", { role: "status" });
   const save = el("button", { type: "submit" }, "Save");
 
   async function onSubmit(event) {
     event.preventDefault();
     const value = count.value === "" ? null : Number(count.value);
-    if (value !== null && (!Number.isInteger(value) || value < 0)) {
+    if (!count.checkValidity()) {
       count.reportValidity();
       return;
     }
     save.disabled = true;
     status.textContent = "Saving...";
     try {
-      await updateSession(session.id, { attendedCount: value });
+      await data.updateSession(session.id, { attendedCount: value });
       await load();
     } catch (error) {
       showError(error);
@@ -468,6 +480,10 @@ function saveSoon() {
   showCount();
   showSaveState("saving");
   clearTimeout(saveTimer);
+  if (trialMode) {
+    saveTicks();
+    return;
+  }
   saveTimer = setTimeout(saveTicks, 600);
 }
 
@@ -483,7 +499,7 @@ async function saveTicks() {
   saving = true;
   showSaveState("saving");
   try {
-    await setPresent(session.id, [...here]);
+    await data.setPresent(session.id, [...here]);
   } catch (error) {
     console.error(error);
     saving = false;
@@ -524,6 +540,17 @@ function warnIfUnsaved(event) {
   if (saveTimer) saveTicks();
   event.preventDefault();
   event.returnValue = true;
+}
+
+function trialCheckInCard() {
+  const sample = group.id === SAMPLE_GROUP_ID;
+  return el("section", { className: "card qr-card" },
+    el("h2", {}, sample ? "Sample check-ins" : "Real check-ins need an account"),
+    el("p", { className: "muted" }, sample
+      ? "Fictional answers are already filled in. Open the results or report to see what leaders see after a check-in."
+      : "This session is a draft. Save your work to a leader account to get a check-in link and QR code."),
+    sample ? null : el("a", { className: "button secondary", href: saveTrialLink() }, "Save trial work"),
+  );
 }
 
 // The link carries the session's secret check-in token, so kids can check in

@@ -3,6 +3,19 @@
 
 // Where a leader lands after signing in when there's nowhere else to go.
 export const HOME = "/ui/groups.html";
+export const TRIAL_HOME = `${HOME}?trial=1`;
+export const SAVE_TRIAL = `${HOME}?saveTrial=1`;
+
+const TRIAL_PAGES = new Set(["groups.html", "group.html", "session.html", "results.html", "compare.html", "report.html"]);
+
+export function isTrialRoute({ pathname, search }) {
+  return pathname.startsWith("/ui/") && TRIAL_PAGES.has(pathname.slice(4)) &&
+    new URLSearchParams(search).get("trial") === "1";
+}
+
+export function trialLinkParams(page, params, location) {
+  return TRIAL_PAGES.has(page) && isTrialRoute(location) ? { ...params, trial: "1" } : params;
+}
 
 const BASE = "https://connected.invalid";
 const TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
